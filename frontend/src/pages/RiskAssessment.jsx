@@ -1,0 +1,118 @@
+import { useState } from "react";
+import { motion } from "framer-motion";
+import DashboardHeader from "@/components/dashboard/DashboardHeader";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Shield, Cloud, Thermometer, Droplet, Wind, AlertTriangle, CheckCircle, MapPin, Calendar, Sparkles } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { apiPost } from "@/lib/api";
+
+const cropTypes = ["Wheat", "Rice", "Corn", "Cotton", "Sugarcane", "Soybean", "Potato"];
+
+const RiskAssessment = () => {
+  const { toast } = useToast();
+  const [isLoading, setIsLoading] = useState(false);
+  const [result, setResult] = useState(null);
+  const [formData, setFormData] = useState({ cropType: "", sowingDate: "", location: "" });
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setIsLoading(true);
+    try {
+      const data = await apiPost("/api/ai/crop-advisor", { type: "risk-assessment", data: formData });
+      setResult(data);
+      toast({ title: "Risk Assessment Complete!", description: "Weather-based risk analysis ready." });
+    } catch (err) {
+      toast({ title: "Error", description: err?.message || "Failed to assess risk", variant: "destructive" });
+    }
+    setIsLoading(false);
+  };
+
+  const getRiskColor = (level) => {
+    switch (level) { case "Low": return "text-success"; case "Medium": return "text-warning"; case "High": return "text-destructive"; default: return ""; }
+  };
+  const getRiskBg = (level) => {
+    switch (level) { case "Low": return "bg-success/10 border-success/30"; case "Medium": return "bg-warning/10 border-warning/30"; case "High": return "bg-destructive/10 border-destructive/30"; default: return ""; }
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      <DashboardHeader title="Crop Risk Assessment" subtitle="Analyze weather-based risks for your crops" />
+      <div className="p-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5 }}>
+            <Card>
+              <CardHeader><CardTitle className="flex items-center gap-2"><Shield className="w-5 h-5 text-primary" /> Enter Crop Details</CardTitle></CardHeader>
+              <CardContent>
+                <form onSubmit={handleSubmit} className="space-y-5">
+                  <div className="space-y-2">
+                    <Label>Crop Type</Label>
+                    <Select value={formData.cropType} onValueChange={(v) => setFormData({ ...formData, cropType: v })}>
+                      <SelectTrigger><SelectValue placeholder="Select crop type" /></SelectTrigger>
+                      <SelectContent>{cropTypes.map((c) => <SelectItem key={c} value={c.toLowerCase()}>{c}</SelectItem>)}</SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Sowing Date</Label>
+                    <div className="relative">
+                      <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                      <Input type="date" className="pl-10" value={formData.sowingDate} onChange={(e) => setFormData({ ...formData, sowingDate: e.target.value })} />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Location</Label>
+                    <div className="relative">
+                      <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                      <Input placeholder="Enter farm location" className="pl-10" value={formData.location} onChange={(e) => setFormData({ ...formData, location: e.target.value })} />
+                    </div>
+                  </div>
+                  <Button type="submit" className="w-full bg-primary hover:bg-primary/90" disabled={isLoading}>
+                    {isLoading ? <span className="flex items-center gap-2"><div className="w-4 h-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />Analyzing Risks...</span>
+                    : <span className="flex items-center gap-2"><Sparkles className="w-4 h-4" />Assess Risk Level</span>}
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+          </motion.div>
+
+          <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, delay: 0.2 }}>
+            <Card className="h-full">
+              <CardHeader><CardTitle className="flex items-center gap-2"><Cloud className="w-5 h-5 text-primary" /> Risk Analysis</CardTitle></CardHeader>
+              <CardContent>
+                {!result ? (
+                  <div className="text-center py-12">
+                    <div className="w-20 h-20 rounded-full bg-secondary flex items-center justify-center mx-auto mb-4"><Shield className="w-10 h-10 text-muted-foreground" /></div>
+                    <h3 className="text-lg font-medium text-foreground mb-2">No Analysis Yet</h3>
+                    <p className="text-muted-foreground">Enter your crop details to get a weather-based risk assessment.</p>
+                  </div>
+                ) : (
+                  <div className="space-y-6">
+                    <div className={`p-6 rounded-xl border ${getRiskBg(result.level)}`}>
+                      <div className="flex items-center justify-between">
+                        <div><p className="text-sm text-muted-foreground mb-1">Overall Risk Level</p><h3 className={`text-3xl font-bold ${getRiskColor(result.level)}`}>{result.level} Risk</h3></div>
+                        <div className="text-right"><div className="text-4xl font-bold text-foreground">{result.score}</div><div className="text-sm text-muted-foreground">Risk Score</div></div>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="p-4 rounded-xl bg-secondary/50 flex items-center gap-3"><Thermometer className="w-6 h-6 text-warning" /><div><p className="text-xs text-muted-foreground">Temperature</p><p className="font-semibold">{result.weather.temperature}°C</p></div></div>
+                      <div className="p-4 rounded-xl bg-secondary/50 flex items-center gap-3"><Droplet className="w-6 h-6 text-info" /><div><p className="text-xs text-muted-foreground">Humidity</p><p className="font-semibold">{result.weather.humidity}%</p></div></div>
+                      <div className="p-4 rounded-xl bg-secondary/50 flex items-center gap-3"><Cloud className="w-6 h-6 text-primary" /><div><p className="text-xs text-muted-foreground">Rainfall</p><p className="font-semibold text-sm">{result.weather.rainfall}</p></div></div>
+                      <div className="p-4 rounded-xl bg-secondary/50 flex items-center gap-3"><Wind className="w-6 h-6 text-muted-foreground" /><div><p className="text-xs text-muted-foreground">Wind</p><p className="font-semibold">{result.weather.wind} km/h</p></div></div>
+                    </div>
+                    <div><h5 className="font-semibold text-foreground mb-3 flex items-center gap-2"><AlertTriangle className="w-4 h-4 text-warning" />Risk Factors</h5><ul className="space-y-2">{result.risks.map((r, i) => <li key={i} className="flex items-start gap-2 text-sm text-muted-foreground"><div className="w-1.5 h-1.5 rounded-full bg-warning mt-2 flex-shrink-0" />{r}</li>)}</ul></div>
+                    <div><h5 className="font-semibold text-foreground mb-3 flex items-center gap-2"><CheckCircle className="w-4 h-4 text-success" />Recommendations</h5><ul className="space-y-2">{result.recommendations.map((r, i) => <li key={i} className="flex items-start gap-2 text-sm text-muted-foreground"><div className="w-1.5 h-1.5 rounded-full bg-success mt-2 flex-shrink-0" />{r}</li>)}</ul></div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </motion.div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default RiskAssessment;

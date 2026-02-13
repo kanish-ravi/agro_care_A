@@ -1,0 +1,117 @@
+import { useState } from "react";
+import { motion } from "framer-motion";
+import DashboardHeader from "@/components/dashboard/DashboardHeader";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { TrendingUp, BarChart3, AlertTriangle, Sparkles, ArrowUpRight, ArrowDownRight } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { apiPost } from "@/lib/api";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
+
+const cropTypes = ["Wheat", "Rice", "Corn", "Cotton", "Sugarcane", "Soybean"];
+
+const YieldPrediction = () => {
+  const { toast } = useToast();
+  const [isLoading, setIsLoading] = useState(false);
+  const [result, setResult] = useState(null);
+  const [formData, setFormData] = useState({ cropType: "", fieldSize: "", sowingDate: "", currentStage: "" });
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setIsLoading(true);
+    try {
+      const data = await apiPost("/api/ai/crop-advisor", { type: "yield-prediction", data: formData });
+      setResult(data);
+      toast({ title: "Prediction Complete!", description: "Yield prediction and loss analysis ready." });
+    } catch (err) {
+      toast({ title: "Error", description: err?.message || "Failed to predict yield", variant: "destructive" });
+    }
+    setIsLoading(false);
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      <DashboardHeader title="Yield Prediction" subtitle="Predict harvest outcomes and identify loss factors" />
+      <div className="p-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5 }}>
+            <Card>
+              <CardHeader><CardTitle className="flex items-center gap-2"><TrendingUp className="w-5 h-5 text-primary" /> Crop Information</CardTitle></CardHeader>
+              <CardContent>
+                <form onSubmit={handleSubmit} className="space-y-5">
+                  <div className="space-y-2"><Label>Crop Type</Label>
+                    <Select value={formData.cropType} onValueChange={(v) => setFormData({ ...formData, cropType: v })}>
+                      <SelectTrigger><SelectValue placeholder="Select crop type" /></SelectTrigger>
+                      <SelectContent>{cropTypes.map((c) => <SelectItem key={c} value={c.toLowerCase()}>{c}</SelectItem>)}</SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2"><Label>Field Size (hectares)</Label><Input type="number" placeholder="e.g., 5" value={formData.fieldSize} onChange={(e) => setFormData({ ...formData, fieldSize: e.target.value })} /></div>
+                  <div className="space-y-2"><Label>Sowing Date</Label><Input type="date" value={formData.sowingDate} onChange={(e) => setFormData({ ...formData, sowingDate: e.target.value })} /></div>
+                  <div className="space-y-2"><Label>Current Growth Stage</Label>
+                    <Select value={formData.currentStage} onValueChange={(v) => setFormData({ ...formData, currentStage: v })}>
+                      <SelectTrigger><SelectValue placeholder="Select growth stage" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="germination">Germination</SelectItem>
+                        <SelectItem value="vegetative">Vegetative</SelectItem>
+                        <SelectItem value="flowering">Flowering</SelectItem>
+                        <SelectItem value="fruiting">Fruiting</SelectItem>
+                        <SelectItem value="maturity">Maturity</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <Button type="submit" className="w-full bg-primary hover:bg-primary/90" disabled={isLoading}>
+                    {isLoading ? <span className="flex items-center gap-2"><div className="w-4 h-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />Predicting...</span>
+                    : <span className="flex items-center gap-2"><Sparkles className="w-4 h-4" />Predict Yield</span>}
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+          </motion.div>
+
+          <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, delay: 0.2 }} className="space-y-6">
+            {!result ? (
+              <Card className="h-full"><CardContent className="flex items-center justify-center h-full py-12">
+                <div className="text-center">
+                  <div className="w-20 h-20 rounded-full bg-secondary flex items-center justify-center mx-auto mb-4"><BarChart3 className="w-10 h-10 text-muted-foreground" /></div>
+                  <h3 className="text-lg font-medium text-foreground mb-2">No Prediction Yet</h3>
+                  <p className="text-muted-foreground">Enter your crop details to get AI-powered yield predictions.</p>
+                </div>
+              </CardContent></Card>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 gap-4">
+                  <Card className="bg-gradient-to-br from-primary to-green-dark text-primary-foreground"><CardContent className="p-6">
+                    <div className="flex items-center gap-2 mb-2"><ArrowUpRight className="w-5 h-5" /><span className="text-sm opacity-80">Expected Yield</span></div>
+                    <div className="text-4xl font-bold mb-1">{result.expectedYield}</div><div className="text-sm opacity-80">{result.yieldUnit}</div>
+                  </CardContent></Card>
+                  <Card className="bg-gradient-to-br from-warning to-gold-dark text-warning-foreground"><CardContent className="p-6">
+                    <div className="flex items-center gap-2 mb-2"><ArrowDownRight className="w-5 h-5" /><span className="text-sm opacity-80">Potential Loss</span></div>
+                    <div className="text-4xl font-bold mb-1">{result.lossPercentage}%</div><div className="text-sm opacity-80">Loss estimate</div>
+                  </CardContent></Card>
+                </div>
+                <Card><CardHeader><CardTitle className="text-base">Yield Comparison</CardTitle></CardHeader><CardContent>
+                  <div className="h-48"><ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={result.comparison}><CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" /><XAxis dataKey="label" fontSize={11} stroke="#9CA3AF" /><YAxis fontSize={11} stroke="#9CA3AF" /><Tooltip />
+                      <Bar dataKey="value" radius={[4, 4, 0, 0]}>{result.comparison.map((_, i) => <Cell key={`cell-${i}`} fill={i === 0 ? "#166534" : "#9CA3AF"} />)}</Bar>
+                    </BarChart>
+                  </ResponsiveContainer></div>
+                </CardContent></Card>
+                <Card><CardHeader><CardTitle className="flex items-center gap-2 text-base"><AlertTriangle className="w-4 h-4 text-warning" /> Loss Contributing Factors</CardTitle></CardHeader><CardContent>
+                  <div className="space-y-4">{result.lossReasons.map((r, i) => (
+                    <div key={i}><div className="flex items-center justify-between mb-1"><span className="text-sm text-foreground">{r.factor}</span><span className="text-sm font-medium text-muted-foreground">{r.impact}%</span></div><Progress value={r.impact} className="h-2" /></div>
+                  ))}</div>
+                </CardContent></Card>
+              </>
+            )}
+          </motion.div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default YieldPrediction;

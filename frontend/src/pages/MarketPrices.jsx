@@ -1,0 +1,309 @@
+import { useState, useEffect } from "react";
+ import { motion } from "framer-motion";
+ import DashboardHeader from "@/components/dashboard/DashboardHeader";
+ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+ import { Input } from "@/components/ui/input";
+ import {
+   Coins,
+   TrendingUp,
+   TrendingDown,
+   Search,
+   ArrowUpRight,
+   ArrowDownRight,
+   Calculator,
+ } from "lucide-react";
+ import {
+   LineChart,
+   Line,
+   XAxis,
+   YAxis,
+   CartesianGrid,
+   Tooltip,
+   ResponsiveContainer,
+ } from "recharts";
+ 
+const mockPrices = [
+   {
+     name: "Wheat",
+     price: 2450,
+     unit: "₹/quintal",
+     change: 3.2,
+     trend: "up",
+     priceHistory: [
+       { day: "Mon", price: 2380 },
+       { day: "Tue", price: 2410 },
+       { day: "Wed", price: 2395 },
+       { day: "Thu", price: 2430 },
+       { day: "Fri", price: 2450 },
+     ],
+   },
+   {
+     name: "Rice",
+     price: 3200,
+     unit: "₹/quintal",
+     change: -1.5,
+     trend: "down",
+     priceHistory: [
+       { day: "Mon", price: 3250 },
+       { day: "Tue", price: 3240 },
+       { day: "Wed", price: 3220 },
+       { day: "Thu", price: 3210 },
+       { day: "Fri", price: 3200 },
+     ],
+   },
+   {
+     name: "Corn",
+     price: 1850,
+     unit: "₹/quintal",
+     change: 2.8,
+     trend: "up",
+     priceHistory: [
+       { day: "Mon", price: 1800 },
+       { day: "Tue", price: 1820 },
+       { day: "Wed", price: 1835 },
+       { day: "Thu", price: 1840 },
+       { day: "Fri", price: 1850 },
+     ],
+   },
+   {
+     name: "Cotton",
+     price: 6500,
+     unit: "₹/quintal",
+     change: 4.5,
+     trend: "up",
+     priceHistory: [
+       { day: "Mon", price: 6220 },
+       { day: "Tue", price: 6300 },
+       { day: "Wed", price: 6380 },
+       { day: "Thu", price: 6450 },
+       { day: "Fri", price: 6500 },
+     ],
+   },
+   {
+     name: "Sugarcane",
+     price: 350,
+     unit: "₹/quintal",
+     change: 0.5,
+     trend: "up",
+     priceHistory: [
+       { day: "Mon", price: 348 },
+       { day: "Tue", price: 348 },
+       { day: "Wed", price: 349 },
+       { day: "Thu", price: 350 },
+       { day: "Fri", price: 350 },
+     ],
+   },
+   {
+     name: "Soybean",
+     price: 4800,
+     unit: "₹/quintal",
+     change: -2.1,
+     trend: "down",
+     priceHistory: [
+       { day: "Mon", price: 4900 },
+       { day: "Tue", price: 4880 },
+       { day: "Wed", price: 4850 },
+       { day: "Thu", price: 4820 },
+       { day: "Fri", price: 4800 },
+     ],
+   },
+ ];
+ 
+ const MarketPrices = () => {
+   const [searchQuery, setSearchQuery] = useState("");
+   const [selectedCrop, setSelectedCrop] = useState(mockPrices[0]);
+ 
+   const filteredPrices = mockPrices.filter((crop) =>
+     crop.name.toLowerCase().includes(searchQuery.toLowerCase())
+   );
+ 
+   return (
+     <div className="min-h-screen bg-background">
+       <DashboardHeader
+         title="Market Prices"
+         subtitle="Live crop market prices and profit estimation"
+       />
+ 
+       <div className="p-6">
+         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+           {/* Price List */}
+           <motion.div
+             initial={{ opacity: 0, x: -20 }}
+             animate={{ opacity: 1, x: 0 }}
+             transition={{ duration: 0.5 }}
+             className="lg:col-span-1"
+           >
+             <Card>
+               <CardHeader>
+                 <CardTitle className="flex items-center gap-2">
+                   <Coins className="w-5 h-5 text-accent" />
+                   Crop Prices
+                 </CardTitle>
+                 <div className="relative mt-3">
+                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                   <Input
+                     placeholder="Search crops..."
+                     className="pl-9"
+                     value={searchQuery}
+                     onChange={(e) => setSearchQuery(e.target.value)}
+                   />
+                 </div>
+               </CardHeader>
+               <CardContent>
+                 <div className="space-y-2">
+                   {filteredPrices.map((crop) => (
+                     <div
+                       key={crop.name}
+                       onClick={() => setSelectedCrop(crop)}
+                       className={`p-4 rounded-xl cursor-pointer transition-all ${
+                         selectedCrop?.name === crop.name
+                           ? "bg-primary/10 border border-primary/30"
+                           : "hover:bg-secondary border border-transparent"
+                       }`}
+                     >
+                       <div className="flex items-center justify-between">
+                         <div>
+                           <h4 className="font-semibold text-foreground">
+                             {crop.name}
+                           </h4>
+                           <p className="text-2xl font-bold text-foreground mt-1">
+                             ₹{crop.price.toLocaleString()}
+                           </p>
+                           <p className="text-xs text-muted-foreground">
+                             per quintal
+                           </p>
+                         </div>
+                         <div
+                           className={`flex items-center gap-1 ${
+                             crop.trend === "up" ? "text-success" : "text-destructive"
+                           }`}
+                         >
+                           {crop.trend === "up" ? (
+                             <ArrowUpRight className="w-5 h-5" />
+                           ) : (
+                             <ArrowDownRight className="w-5 h-5" />
+                           )}
+                           <span className="font-medium">
+                             {crop.change > 0 ? "+" : ""}
+                             {crop.change}%
+                           </span>
+                         </div>
+                       </div>
+                     </div>
+                   ))}
+                 </div>
+               </CardContent>
+             </Card>
+           </motion.div>
+ 
+           {/* Price Chart & Calculator */}
+           <motion.div
+             initial={{ opacity: 0, x: 20 }}
+             animate={{ opacity: 1, x: 0 }}
+             transition={{ duration: 0.5, delay: 0.2 }}
+             className="lg:col-span-2 space-y-6"
+           >
+             {/* Price Chart */}
+             {selectedCrop && (
+               <Card>
+                 <CardHeader>
+                   <div className="flex items-center justify-between">
+                     <CardTitle className="text-lg">
+                       {selectedCrop.name} Price Trend
+                     </CardTitle>
+                     <div
+                       className={`flex items-center gap-1 px-3 py-1 rounded-full ${
+                         selectedCrop.trend === "up"
+                           ? "bg-success/10 text-success"
+                           : "bg-destructive/10 text-destructive"
+                       }`}
+                     >
+                       {selectedCrop.trend === "up" ? (
+                         <TrendingUp className="w-4 h-4" />
+                       ) : (
+                         <TrendingDown className="w-4 h-4" />
+                       )}
+                       <span className="text-sm font-medium">
+                         {selectedCrop.change > 0 ? "+" : ""}
+                         {selectedCrop.change}% this week
+                       </span>
+                     </div>
+                   </div>
+                 </CardHeader>
+                 <CardContent>
+                   <div className="h-64">
+                     <ResponsiveContainer width="100%" height="100%">
+                       <LineChart data={selectedCrop.priceHistory}>
+                         <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
+                         <XAxis dataKey="day" stroke="#9CA3AF" fontSize={12} />
+                         <YAxis stroke="#9CA3AF" fontSize={12} />
+                         <Tooltip
+                           contentStyle={{
+                             backgroundColor: "#fff",
+                             border: "1px solid #E5E7EB",
+                             borderRadius: "8px",
+                           }}
+                           formatter={(value) => [`₹${value}`, "Price"]}
+                         />
+                         <Line
+                           type="monotone"
+                           dataKey="price"
+                           stroke={selectedCrop.trend === "up" ? "#16A34A" : "#DC2626"}
+                           strokeWidth={3}
+                           dot={{ fill: selectedCrop.trend === "up" ? "#16A34A" : "#DC2626" }}
+                         />
+                       </LineChart>
+                     </ResponsiveContainer>
+                   </div>
+                 </CardContent>
+               </Card>
+             )}
+ 
+             {/* Profit Calculator */}
+             <Card>
+               <CardHeader>
+                 <CardTitle className="flex items-center gap-2">
+                   <Calculator className="w-5 h-5 text-primary" />
+                   Profit Estimator
+                 </CardTitle>
+               </CardHeader>
+               <CardContent>
+                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                   <div className="p-4 rounded-xl bg-secondary/50">
+                     <p className="text-sm text-muted-foreground mb-1">
+                       Expected Yield
+                     </p>
+                     <p className="text-2xl font-bold text-foreground">42 quintals</p>
+                   </div>
+                   <div className="p-4 rounded-xl bg-secondary/50">
+                     <p className="text-sm text-muted-foreground mb-1">
+                       Current Price
+                     </p>
+                     <p className="text-2xl font-bold text-foreground">
+                       ₹{selectedCrop?.price.toLocaleString() || "—"}
+                     </p>
+                   </div>
+                   <div className="p-4 rounded-xl bg-accent/10 border border-accent/30">
+                     <p className="text-sm text-muted-foreground mb-1">
+                       Estimated Revenue
+                     </p>
+                     <p className="text-2xl font-bold text-accent">
+                       ₹{selectedCrop
+                         ? (selectedCrop.price * 42).toLocaleString()
+                         : "—"}
+                     </p>
+                   </div>
+                 </div>
+                 <p className="text-xs text-muted-foreground mt-4 text-center">
+                   * Estimates based on predicted yield from Yield Prediction module
+                 </p>
+               </CardContent>
+             </Card>
+           </motion.div>
+         </div>
+       </div>
+     </div>
+   );
+ };
+ 
+ export default MarketPrices;
