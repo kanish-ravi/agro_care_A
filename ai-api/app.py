@@ -86,6 +86,25 @@ def disease_detect():
   })
 
 
+@app.route("/ai/chatbot", methods=["POST"])
+def chatbot():
+  """
+  Simple rule-based chatbot placeholder.
+  In a real deployment, this would call an LLM or external AI service.
+  """
+  payload = request.get_json(force=True)
+  messages = payload.get("messages", [])
+  last = messages[-1]["content"] if messages else ""
+
+  if "weather" in last.lower():
+    reply = "For weather-sensitive crops, always check today’s temperature and rainfall before irrigation. In AgroCare AI, you’ll see this in the dashboard cards."
+  elif "fertilizer" in last.lower():
+    reply = "Use balanced NPK based on soil tests and growth stage. Avoid overuse of nitrogen to reduce lodging and pest attack."
+  else:
+    reply = "Thanks for your question! For best results, combine crop suitability, risk, and resource planning modules in AgroCare AI to plan your decisions."
+
+  return jsonify({"reply": reply})
+
 if __name__ == "__main__":
   app.run(host="0.0.0.0", port=8000, debug=True)
 

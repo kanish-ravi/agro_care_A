@@ -35,5 +35,20 @@ router.post("/disease-detect", async (req, res) => {
   }
 });
 
+router.post("/chatbot", async (req, res) => {
+  try {
+    const resp = await fetch(`${FLASK_BASE_URL}/ai/chatbot`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(req.body || {}),
+    });
+    const data = await resp.json();
+    res.status(resp.status).json(data);
+  } catch (e) {
+    console.error("AI chatbot error", e);
+    res.status(500).json({ message: "Chatbot failed" });
+  }
+});
+
 export default router;
 
