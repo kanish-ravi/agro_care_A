@@ -60,7 +60,7 @@ const DashboardSidebar = () => {
           {!collapsed && <span className="font-medium text-sm">Sign Out</span>}
         </button>
       </div>
-      <button onClick={() => setCollapsed(!collapsed)} className="absolute -right-3 top-20 w-6 h-6 rounded-full bg-sidebar-primary text-sidebar-primary-foreground flex items-center justify-center shadow-lg hover:scale-110 transition-transform">
+      <button onClick={() => setCollapsed(!collapsed)} className="absolute -right-3 top-20 w-6 h-6 rounded-full bg-sidebar-accent text-sidebar-accent-foreground flex items-center justify-center shadow-lg hover:scale-110 transition-transform border border-sidebar-border">
         {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
       </button>
     </aside>

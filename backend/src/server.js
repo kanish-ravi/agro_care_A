@@ -34,21 +34,43 @@ app.use("/api/profile", profileRoutes);
 
 app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
 
-const PORT = process.env.PORT || 5000;
 const MONGO_URI = process.env.MONGO_URI;
+const PREFERRED_PORT = parseInt(process.env.PORT || "5000", 10);
 
 if (!MONGO_URI) {
   console.error("Missing MONGO_URI in .env");
   process.exit(1);
 }
 
+function tryListen(port) {
+  return new Promise((resolve, reject) => {
+    const server = app.listen(port);
+    server.once("listening", () => resolve(server));
+    server.once("error", reject);
+  });
+}
+
 mongoose
   .connect(MONGO_URI)
-  .then(() => {
+  .then(async () => {
     console.log("MongoDB connected");
-    app.listen(PORT, () => {
-      console.log(`Backend running on http://localhost:${PORT}`);
-    });
+    let port = PREFERRED_PORT;
+    const maxAttempts = 5;
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      try {
+        await tryListen(port);
+        console.log(`Backend running on http://localhost:${port}`);
+        return;
+      } catch (err) {
+        if (err.code === "EADDRINUSE" && attempt < maxAttempts - 1) {
+          console.warn(`Port ${port} in use, trying ${port + 1}...`);
+          port++;
+        } else {
+          console.error("Server listen error", err);
+          process.exit(1);
+        }
+      }
+    }
   })
   .catch((err) => {
     console.error("Mongo connect error", err);
