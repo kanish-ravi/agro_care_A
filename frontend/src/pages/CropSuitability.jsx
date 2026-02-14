@@ -2,36 +2,49 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Sprout, Leaf, Droplets, MapPin, CheckCircle, Sparkles } from "lucide-react";
+import { Sprout, Leaf, Droplets, CheckCircle, Sparkles, ExternalLink } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiPost } from "@/lib/api";
+import LocationPicker from "@/components/LocationPicker";
+import { useAuth } from "@/contexts/AuthContext";
 
 const soilTypes = ["Sandy", "Loamy", "Clay", "Silt", "Peaty", "Chalky"];
 const seasons = ["Summer", "Winter", "Monsoon", "Spring", "Autumn"];
-const waterOptions = ["Abundant", "Moderate", "Limited", "Rain-fed only"];
-const previousCrops = ["Rice", "Wheat", "Corn", "Cotton", "Sugarcane", "None"];
 
 const CropSuitability = () => {
   const { toast } = useToast();
+  const { user } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [recommendations, setRecommendations] = useState([]);
+  const [location, setLocation] = useState(user?.location || null);
   const [formData, setFormData] = useState({
-    soilTexture: "", previousCrop: "", waterAvailability: "", season: "", location: "",
+    soilTexture: "",
+    season: "",
   });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!location || !location.lat || !location.lon) {
+      toast({ title: "Location Required", description: "Please select or enter your location", variant: "destructive" });
+      return;
+    }
+
     setIsLoading(true);
     try {
-      const data = await apiPost("/api/ai/crop-advisor", { type: "crop-suitability", data: formData });
+      const data = await apiPost("/api/crop-recommendation", {
+        locationName: location.name,
+        lat: location.lat,
+        lon: location.lon,
+        soilType: formData.soilTexture,
+        season: formData.season,
+      });
       setRecommendations(data?.recommendations || []);
-      toast({ title: "Analysis Complete!", description: "AI has analyzed your farm conditions." });
+      toast({ title: "Analysis Complete!", description: "AI has analyzed your farm conditions with real-time data." });
     } catch (err) {
       toast({ title: "Error", description: err?.message || "Failed to get recommendations", variant: "destructive" });
     }
@@ -41,7 +54,7 @@ const CropSuitability = () => {
   return (
     <div className="min-h-screen bg-background">
       <DashboardHeader title="Crop Suitability" subtitle="Find the best crops for your land conditions" />
-      <div className="p-6">
+      <div className="p-4 lg:p-6">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5 }}>
             <Card>
@@ -52,41 +65,24 @@ const CropSuitability = () => {
               </CardHeader>
               <CardContent>
                 <form onSubmit={handleSubmit} className="space-y-5">
+                  <LocationPicker value={location} onChange={setLocation} />
+
                   <div className="space-y-2">
-                    <Label>Soil Texture</Label>
+                    <Label>Soil Texture (Optional)</Label>
                     <Select value={formData.soilTexture} onValueChange={(v) => setFormData({ ...formData, soilTexture: v })}>
                       <SelectTrigger><SelectValue placeholder="Select soil type" /></SelectTrigger>
                       <SelectContent>{soilTypes.map((t) => <SelectItem key={t} value={t.toLowerCase()}>{t}</SelectItem>)}</SelectContent>
                     </Select>
                   </div>
+
                   <div className="space-y-2">
-                    <Label>Previous Crop</Label>
-                    <Select value={formData.previousCrop} onValueChange={(v) => setFormData({ ...formData, previousCrop: v })}>
-                      <SelectTrigger><SelectValue placeholder="Select previous crop" /></SelectTrigger>
-                      <SelectContent>{previousCrops.map((c) => <SelectItem key={c} value={c.toLowerCase()}>{c}</SelectItem>)}</SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Water Availability</Label>
-                    <Select value={formData.waterAvailability} onValueChange={(v) => setFormData({ ...formData, waterAvailability: v })}>
-                      <SelectTrigger><SelectValue placeholder="Select water availability" /></SelectTrigger>
-                      <SelectContent>{waterOptions.map((o) => <SelectItem key={o} value={o.toLowerCase()}>{o}</SelectItem>)}</SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Season</Label>
+                    <Label>Season (Optional)</Label>
                     <Select value={formData.season} onValueChange={(v) => setFormData({ ...formData, season: v })}>
                       <SelectTrigger><SelectValue placeholder="Select season" /></SelectTrigger>
                       <SelectContent>{seasons.map((s) => <SelectItem key={s} value={s.toLowerCase()}>{s}</SelectItem>)}</SelectContent>
                     </Select>
                   </div>
-                  <div className="space-y-2">
-                    <Label>Location</Label>
-                    <div className="relative">
-                      <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                      <Input placeholder="Enter your location" className="pl-10" value={formData.location} onChange={(e) => setFormData({ ...formData, location: e.target.value })} />
-                    </div>
-                  </div>
+
                   <Button type="submit" className="w-full bg-primary hover:bg-primary/90" disabled={isLoading}>
                     {isLoading ? (
                       <span className="flex items-center gap-2"><div className="w-4 h-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />Analyzing...</span>
@@ -111,7 +107,7 @@ const CropSuitability = () => {
                       <Sprout className="w-10 h-10 text-muted-foreground" />
                     </div>
                     <h3 className="text-lg font-medium text-foreground mb-2">No Analysis Yet</h3>
-                    <p className="text-muted-foreground">Fill in your farm details and click analyze to get AI-powered crop recommendations.</p>
+                    <p className="text-muted-foreground">Select your location and click analyze to get AI-powered crop recommendations with proof links.</p>
                   </div>
                 ) : (
                   <div className="space-y-4">
@@ -125,24 +121,44 @@ const CropSuitability = () => {
                             </div>
                             <div>
                               <h4 className="font-semibold text-foreground">{crop.name}</h4>
-                              <p className="text-xs text-muted-foreground">Best for {crop.season}</p>
+                              <p className="text-xs text-muted-foreground">Suitability Score: {crop.score}%</p>
                             </div>
                           </div>
                           <div className="text-right">
                             <div className="text-2xl font-bold text-primary">{crop.score}%</div>
-                            <div className="text-xs text-muted-foreground">Suitability</div>
+                            <div className="text-xs text-muted-foreground">Score</div>
                           </div>
                         </div>
-                        <div className="grid grid-cols-2 gap-3 mt-3 pt-3 border-t border-border">
-                          <div className="flex items-center gap-2 text-sm">
-                            <CheckCircle className="w-4 h-4 text-success" />
-                            <span className="text-muted-foreground">{crop.fertilizer}</span>
+
+                        <div className="space-y-2 mt-3 pt-3 border-t border-border">
+                          <div className="grid grid-cols-2 gap-2 text-sm">
+                            <div><span className="text-muted-foreground">Yield:</span> <span className="font-medium">{crop.expectedYield}</span></div>
+                            <div><span className="text-muted-foreground">Water:</span> <span className="font-medium">{crop.waterRequirement}</span></div>
+                            <div><span className="text-muted-foreground">Period:</span> <span className="font-medium">{crop.growingPeriod}</span></div>
+                            <div><span className="text-muted-foreground">Profit:</span> <span className="font-medium text-success">{crop.profitEstimate}</span></div>
                           </div>
-                          <div className="flex items-center gap-2 text-sm">
-                            <Droplets className="w-4 h-4 text-info" />
-                            <span className="text-muted-foreground">{crop.waterNeed} water</span>
-                          </div>
+                          <div className="text-sm"><span className="text-muted-foreground">Soil:</span> <span className="font-medium">{crop.soilSuitability}</span></div>
                         </div>
+
+                        {crop.proofLinks && crop.proofLinks.length > 0 && (
+                          <div className="mt-3 pt-3 border-t border-border">
+                            <p className="text-xs font-medium text-muted-foreground mb-2">Proof Links:</p>
+                            <div className="flex flex-wrap gap-2">
+                              {crop.proofLinks.map((link, i) => (
+                                <a
+                                  key={i}
+                                  href={link}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-xs text-primary hover:underline flex items-center gap-1"
+                                >
+                                  {link.includes("wikipedia") ? "Wikipedia" : link.includes("fao") ? "FAO" : link.includes("icar") ? "ICAR" : "Gov"}
+                                  <ExternalLink className="w-3 h-3" />
+                                </a>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                       </motion.div>
                     ))}
                   </div>

@@ -7,6 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 
 const navItems = [
   { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard" },
+  { icon: Sprout, label: "Current Crop", href: "/dashboard/current-crop" },
   { icon: Sprout, label: "Crop Suitability", href: "/dashboard/crop-suitability" },
   { icon: Shield, label: "Risk Assessment", href: "/dashboard/risk-assessment" },
   { icon: TrendingUp, label: "Yield Prediction", href: "/dashboard/yield-prediction" },
@@ -14,6 +15,7 @@ const navItems = [
   { icon: Camera, label: "Disease Detection", href: "/dashboard/disease-detection" },
   { icon: Coins, label: "Market Prices", href: "/dashboard/market-prices" },
   { icon: Bell, label: "Alerts", href: "/dashboard/alerts" },
+  { icon: Settings, label: "Profile", href: "/dashboard/profile" },
 ];
 
 const DashboardSidebar = () => {

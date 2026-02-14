@@ -1,27 +1,55 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Leaf, User, Lock, ArrowRight, Eye, EyeOff } from "lucide-react";
+import { Leaf, User, Lock, Mail, ArrowRight, Eye, EyeOff } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
+import LocationPicker from "@/components/LocationPicker";
 
 const Auth = () => {
   const [searchParams] = useSearchParams();
   const isRegister = searchParams.get("mode") === "register";
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
   const navigate = useNavigate();
-  const { signIn, signUp, user } = useAuth();
+  const { signIn, signUp, user, loading: authLoading } = useAuth();
 
-  const [formData, setFormData] = useState({ username: "", password: "" });
+  const [formData, setFormData] = useState({
+    username: "",
+    email: "",
+    password: "",
+    confirmPassword: "",
+  });
+  const [location, setLocation] = useState(null);
 
+  // Redirect to dashboard if user is already logged in
+  useEffect(() => {
+    if (!authLoading && user) {
+      navigate("/dashboard");
+    }
+  }, [user, authLoading, navigate]);
+
+  // Wait for auth context to load
+  if (authLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  // Don't render auth form if user is logged in (will redirect via useEffect)
   if (user) {
-    navigate("/dashboard");
-    return null;
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
+      </div>
+    );
   }
 
   const handleSubmit = async (e) => {
@@ -29,9 +57,17 @@ const Auth = () => {
     setIsLoading(true);
 
     try {
-      const result = isRegister
-        ? await signUp(formData.username, formData.password)
-        : await signIn(formData.username, formData.password);
+      let result;
+      if (isRegister) {
+        if (formData.password !== formData.confirmPassword) {
+          toast({ title: "Sign Up Failed", description: "Passwords do not match", variant: "destructive" });
+          setIsLoading(false);
+          return;
+        }
+        result = await signUp(formData.username, formData.email, formData.password, formData.confirmPassword, location);
+      } else {
+        result = await signIn(formData.username, formData.password);
+      }
 
       if (result.success) {
         toast({
@@ -50,8 +86,8 @@ const Auth = () => {
   };
 
   return (
-    <div className="min-h-screen flex">
-      <div className="flex-1 flex items-center justify-center p-8 bg-background">
+    <div className="min-h-screen flex flex-col lg:flex-row">
+      <div className="flex-1 flex items-center justify-center p-4 lg:p-8 bg-background">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -69,30 +105,50 @@ const Auth = () => {
           </Link>
 
           <div className="mb-8">
-            <h1 className="text-3xl font-display font-bold text-foreground mb-2">
+            <h1 className="text-2xl lg:text-3xl font-display font-bold text-foreground mb-2">
               {isRegister ? "Create your account" : "Welcome back"}
             </h1>
-            <p className="text-muted-foreground">
+            <p className="text-muted-foreground text-sm lg:text-base">
               {isRegister ? "Start your journey to smarter farming" : "Sign in to access your dashboard"}
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-4 lg:space-y-5">
             <div className="space-y-2">
-              <Label htmlFor="username">Username</Label>
+              <Label htmlFor="username">{isRegister ? "Username" : "Username or Email"}</Label>
               <div className="relative">
                 <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
                 <Input
                   id="username"
                   type="text"
-                  placeholder={isRegister ? "Choose a username" : "Enter your username"}
-                  className="pl-10 h-12"
+                  placeholder={isRegister ? "Choose a username" : "Enter username or email"}
+                  className="pl-10 h-11 lg:h-12"
                   value={formData.username}
                   onChange={(e) => setFormData({ ...formData, username: e.target.value })}
                   required
                 />
               </div>
             </div>
+
+            {isRegister && (
+              <div className="space-y-2">
+                <Label htmlFor="email">Email</Label>
+                <div className="relative">
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                  <Input
+                    id="email"
+                    type="email"
+                    placeholder="Enter your email"
+                    className="pl-10 h-11 lg:h-12"
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    required
+                  />
+                </div>
+              </div>
+            )}
+
+            {isRegister && <LocationPicker value={location} onChange={setLocation} />}
 
             <div className="space-y-2">
               <Label htmlFor="password">Password</Label>
@@ -102,7 +158,7 @@ const Auth = () => {
                   id="password"
                   type={showPassword ? "text" : "password"}
                   placeholder={isRegister ? "Choose a password (min 4 chars)" : "Enter your password"}
-                  className="pl-10 pr-10 h-12"
+                  className="pl-10 pr-10 h-11 lg:h-12"
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                   required
@@ -118,7 +174,33 @@ const Auth = () => {
               </div>
             </div>
 
-            <Button type="submit" size="lg" className="w-full h-12 bg-primary hover:bg-primary/90 shadow-green" disabled={isLoading}>
+            {isRegister && (
+              <div className="space-y-2">
+                <Label htmlFor="confirmPassword">Confirm Password</Label>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                  <Input
+                    id="confirmPassword"
+                    type={showConfirmPassword ? "text" : "password"}
+                    placeholder="Confirm your password"
+                    className="pl-10 pr-10 h-11 lg:h-12"
+                    value={formData.confirmPassword}
+                    onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
+                    required
+                    minLength={4}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  >
+                    {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <Button type="submit" size="lg" className="w-full h-11 lg:h-12 bg-primary hover:bg-primary/90 shadow-green" disabled={isLoading}>
               {isLoading ? (
                 <span className="flex items-center gap-2">
                   <div className="w-5 h-5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
@@ -133,7 +215,7 @@ const Auth = () => {
             </Button>
           </form>
 
-          <p className="mt-6 text-center text-muted-foreground">
+          <p className="mt-6 text-center text-muted-foreground text-sm">
             {isRegister ? "Already have an account?" : "Don't have an account?"}{" "}
             <Link
               to={isRegister ? "/auth" : "/auth?mode=register"}

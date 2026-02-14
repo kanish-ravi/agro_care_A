@@ -3,15 +3,16 @@ import { useState, useEffect } from "react";
  import DashboardHeader from "@/components/dashboard/DashboardHeader";
  import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
  import { Input } from "@/components/ui/input";
- import {
-   Coins,
-   TrendingUp,
-   TrendingDown,
-   Search,
-   ArrowUpRight,
-   ArrowDownRight,
-   Calculator,
- } from "lucide-react";
+import {
+  Coins,
+  TrendingUp,
+  TrendingDown,
+  Search,
+  ArrowUpRight,
+  ArrowDownRight,
+  Calculator,
+  ExternalLink,
+} from "lucide-react";
  import {
    LineChart,
    Line,
@@ -23,90 +24,126 @@ import { useState, useEffect } from "react";
  } from "recharts";
  
 const mockPrices = [
-   {
-     name: "Wheat",
-     price: 2450,
-     unit: "₹/quintal",
-     change: 3.2,
-     trend: "up",
-     priceHistory: [
-       { day: "Mon", price: 2380 },
-       { day: "Tue", price: 2410 },
-       { day: "Wed", price: 2395 },
-       { day: "Thu", price: 2430 },
-       { day: "Fri", price: 2450 },
-     ],
-   },
-   {
-     name: "Rice",
-     price: 3200,
-     unit: "₹/quintal",
-     change: -1.5,
-     trend: "down",
-     priceHistory: [
-       { day: "Mon", price: 3250 },
-       { day: "Tue", price: 3240 },
-       { day: "Wed", price: 3220 },
-       { day: "Thu", price: 3210 },
-       { day: "Fri", price: 3200 },
-     ],
-   },
-   {
-     name: "Corn",
-     price: 1850,
-     unit: "₹/quintal",
-     change: 2.8,
-     trend: "up",
-     priceHistory: [
-       { day: "Mon", price: 1800 },
-       { day: "Tue", price: 1820 },
-       { day: "Wed", price: 1835 },
-       { day: "Thu", price: 1840 },
-       { day: "Fri", price: 1850 },
-     ],
-   },
-   {
-     name: "Cotton",
-     price: 6500,
-     unit: "₹/quintal",
-     change: 4.5,
-     trend: "up",
-     priceHistory: [
-       { day: "Mon", price: 6220 },
-       { day: "Tue", price: 6300 },
-       { day: "Wed", price: 6380 },
-       { day: "Thu", price: 6450 },
-       { day: "Fri", price: 6500 },
-     ],
-   },
-   {
-     name: "Sugarcane",
-     price: 350,
-     unit: "₹/quintal",
-     change: 0.5,
-     trend: "up",
-     priceHistory: [
-       { day: "Mon", price: 348 },
-       { day: "Tue", price: 348 },
-       { day: "Wed", price: 349 },
-       { day: "Thu", price: 350 },
-       { day: "Fri", price: 350 },
-     ],
-   },
-   {
-     name: "Soybean",
-     price: 4800,
-     unit: "₹/quintal",
-     change: -2.1,
-     trend: "down",
-     priceHistory: [
-       { day: "Mon", price: 4900 },
-       { day: "Tue", price: 4880 },
-       { day: "Wed", price: 4850 },
-       { day: "Thu", price: 4820 },
-       { day: "Fri", price: 4800 },
-     ],
-   },
+  {
+    name: "Wheat",
+    price: 2450,
+    unit: "₹/quintal",
+    change: 3.2,
+    trend: "up",
+    priceHistory: [
+      { day: "Mon", price: 2380 },
+      { day: "Tue", price: 2410 },
+      { day: "Wed", price: 2395 },
+      { day: "Thu", price: 2430 },
+      { day: "Fri", price: 2450 },
+    ],
+    proofLinks: [
+      "https://en.wikipedia.org/wiki/Wheat",
+      "https://www.fao.org/wheat/en/",
+      "https://www.icar.org.in/",
+      "https://agricoop.gov.in/",
+    ],
+  },
+  {
+    name: "Rice",
+    price: 3200,
+    unit: "₹/quintal",
+    change: -1.5,
+    trend: "down",
+    priceHistory: [
+      { day: "Mon", price: 3250 },
+      { day: "Tue", price: 3240 },
+      { day: "Wed", price: 3220 },
+      { day: "Thu", price: 3210 },
+      { day: "Fri", price: 3200 },
+    ],
+    proofLinks: [
+      "https://en.wikipedia.org/wiki/Rice",
+      "https://www.fao.org/rice/en/",
+      "https://www.icar.org.in/",
+      "https://agricoop.gov.in/",
+    ],
+  },
+  {
+    name: "Corn",
+    price: 1850,
+    unit: "₹/quintal",
+    change: 2.8,
+    trend: "up",
+    priceHistory: [
+      { day: "Mon", price: 1800 },
+      { day: "Tue", price: 1820 },
+      { day: "Wed", price: 1835 },
+      { day: "Thu", price: 1840 },
+      { day: "Fri", price: 1850 },
+    ],
+    proofLinks: [
+      "https://en.wikipedia.org/wiki/Maize",
+      "https://www.fao.org/maize/en/",
+      "https://www.icar.org.in/",
+      "https://agricoop.gov.in/",
+    ],
+  },
+  {
+    name: "Cotton",
+    price: 6500,
+    unit: "₹/quintal",
+    change: 4.5,
+    trend: "up",
+    priceHistory: [
+      { day: "Mon", price: 6220 },
+      { day: "Tue", price: 6300 },
+      { day: "Wed", price: 6380 },
+      { day: "Thu", price: 6450 },
+      { day: "Fri", price: 6500 },
+    ],
+    proofLinks: [
+      "https://en.wikipedia.org/wiki/Cotton",
+      "https://www.fao.org/cotton/en/",
+      "https://www.icar.org.in/",
+      "https://agricoop.gov.in/",
+    ],
+  },
+  {
+    name: "Sugarcane",
+    price: 350,
+    unit: "₹/quintal",
+    change: 0.5,
+    trend: "up",
+    priceHistory: [
+      { day: "Mon", price: 348 },
+      { day: "Tue", price: 348 },
+      { day: "Wed", price: 349 },
+      { day: "Thu", price: 350 },
+      { day: "Fri", price: 350 },
+    ],
+    proofLinks: [
+      "https://en.wikipedia.org/wiki/Sugarcane",
+      "https://www.fao.org/sugarcane/en/",
+      "https://www.icar.org.in/",
+      "https://agricoop.gov.in/",
+    ],
+  },
+  {
+    name: "Soybean",
+    price: 4800,
+    unit: "₹/quintal",
+    change: -2.1,
+    trend: "down",
+    priceHistory: [
+      { day: "Mon", price: 4900 },
+      { day: "Tue", price: 4880 },
+      { day: "Wed", price: 4850 },
+      { day: "Thu", price: 4820 },
+      { day: "Fri", price: 4800 },
+    ],
+    proofLinks: [
+      "https://en.wikipedia.org/wiki/Soybean",
+      "https://www.fao.org/soybean/en/",
+      "https://www.icar.org.in/",
+      "https://agricoop.gov.in/",
+    ],
+  },
  ];
  
  const MarketPrices = () => {
@@ -254,12 +291,31 @@ const mockPrices = [
                          />
                        </LineChart>
                      </ResponsiveContainer>
-                   </div>
-                 </CardContent>
-               </Card>
-             )}
- 
-             {/* Profit Calculator */}
+                  </div>
+                  {selectedCrop.proofLinks && selectedCrop.proofLinks.length > 0 && (
+                    <div className="px-6 pb-6">
+                      <p className="text-xs font-medium text-muted-foreground mb-2">Proof Links:</p>
+                      <div className="flex flex-wrap gap-2">
+                        {selectedCrop.proofLinks.map((link, i) => (
+                          <a
+                            key={i}
+                            href={link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-xs text-primary hover:underline flex items-center gap-1 px-2 py-1 rounded bg-primary/10"
+                          >
+                            {link.includes("wikipedia") ? "Wikipedia" : link.includes("fao") ? "FAO" : link.includes("icar") ? "ICAR" : "Gov"}
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Profit Calculator */}
              <Card>
                <CardHeader>
                  <CardTitle className="flex items-center gap-2">

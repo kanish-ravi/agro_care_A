@@ -5,10 +5,13 @@ import chatbotIcon from "@/assets/chatbot-icon.png";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import ReactMarkdown from "react-markdown";
+import { useAuth } from "@/contexts/AuthContext";
+import { apiPost } from "@/lib/api";
 
-const CHAT_API_URL = import.meta.env.VITE_CHAT_API_URL || "/api/chatbot";
+const CHAT_API_URL = "/api/ai/chatbot";
 
 const Chatbot = () => {
+  const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([
     { role: "assistant", content: "👋 Hello! I'm **AgroBot**, your AI farming assistant. How can I help you today?" },
@@ -30,22 +33,13 @@ const Chatbot = () => {
     setIsLoading(true);
 
     try {
-      const resp = await fetch(CHAT_API_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ messages: allMsgs.map((m) => ({ role: m.role, content: m.content })) }),
+      const userLocation = user?.location?.name || `${user?.location?.city || ""}, ${user?.location?.state || ""}`;
+      const data = await apiPost(CHAT_API_URL, {
+        messages: allMsgs.map((m) => ({ role: m.role, content: m.content })),
+        userLocation,
       });
 
-      if (!resp.ok) {
-        const errData = await resp.json().catch(() => ({}));
-        throw new Error(errData.error || "Failed to get response");
-      }
-
-      const data = await resp.json();
       const reply = data.reply || "Sorry, I could not generate a response right now.";
-
       setMessages((prev) => [...prev, { role: "assistant", content: reply }]);
     } catch (e) {
       setMessages((prev) => [

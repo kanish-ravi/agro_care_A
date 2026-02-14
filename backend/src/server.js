@@ -6,6 +6,10 @@ import dotenv from "dotenv";
 import authRoutes from "./routes/auth.js";
 import weatherRoutes from "./routes/weather.js";
 import aiRoutes from "./routes/ai.js";
+import currentCropRoutes from "./routes/currentCrop.js";
+import notificationRoutes from "./routes/notifications.js";
+import cropRecommendationRoutes from "./routes/cropRecommendation.js";
+import profileRoutes from "./routes/profile.js";
 
 dotenv.config();
 
@@ -23,6 +27,10 @@ app.use(express.json());
 app.use("/api/auth", authRoutes);
 app.use("/api/weather", weatherRoutes);
 app.use("/api/ai", aiRoutes);
+app.use("/api/current-crop", currentCropRoutes);
+app.use("/api/notifications", notificationRoutes);
+app.use("/api/crop-recommendation", cropRecommendationRoutes);
+app.use("/api/profile", profileRoutes);
 
 app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
 

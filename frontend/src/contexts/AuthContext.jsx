@@ -19,12 +19,14 @@ export const AuthProvider = ({ children }) => {
     setLoading(false);
   }, []);
 
-  const signIn = async (username, password) => {
+  const signIn = async (usernameOrEmail, password) => {
     try {
-      const data = await apiPost("/api/auth/login", { username, password });
+      const data = await apiPost("/api/auth/login", { usernameOrEmail, password });
       const u = {
+        id: data.user.id,
         username: data.user.username,
-        displayName: data.user.displayName || "Ranjith",
+        email: data.user.email,
+        displayName: data.user.displayName || data.user.username,
         token: data.token,
         location: data.user.location,
       };
@@ -32,22 +34,29 @@ export const AuthProvider = ({ children }) => {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(u));
       return { success: true };
     } catch (e) {
-      return { success: false, error: e?.message || "Invalid username or password" };
+      return { success: false, error: e?.message || "Invalid username/email or password" };
     }
   };
 
-  const signUp = async (username, password, locationName = "", lat = null, lon = null) => {
+  const signUp = async (username, email, password, confirmPassword, location) => {
     try {
       const data = await apiPost("/api/auth/signup", {
         username,
+        email,
         password,
-        locationName: locationName || "My Farm",
-        lat,
-        lon,
+        confirmPassword,
+        locationName: location?.name || "",
+        city: location?.city || "",
+        state: location?.state || "",
+        country: location?.country || "",
+        lat: location?.lat || null,
+        lon: location?.lon || null,
       });
       const u = {
+        id: data.user.id,
         username: data.user.username,
-        displayName: data.user.displayName || "Ranjith",
+        email: data.user.email,
+        displayName: data.user.displayName || data.user.username,
         token: data.token,
         location: data.user.location,
       };
