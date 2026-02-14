@@ -239,14 +239,3 @@ All pages are fully responsive:
 6. Deploy frontend (Vite build) to Vercel/Netlify
 7. Deploy backend to Railway/Render/Heroku
 8. Deploy Flask API to Railway/Render
-
-## 📞 Support
-
-For issues or questions, check:
-- Backend logs: `backend/` terminal
-- Frontend console: Browser DevTools
-- Flask logs: `ai-api/` terminal
-
----
-
-**Built with ❤️ for farmers**
