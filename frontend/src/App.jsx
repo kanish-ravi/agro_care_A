@@ -19,6 +19,7 @@ import MarketPrices from "./pages/MarketPrices";
 import Alerts from "./pages/Alerts";
 import CurrentCrop from "./pages/CurrentCrop";
 import Profile from "./pages/Profile";
+import Summary from "./pages/Summary";
 import DashboardLayout from "./layouts/DashboardLayout";
 import NotFound from "./pages/NotFound";
 
@@ -46,6 +47,7 @@ const App = () => (
                 <Route path="/dashboard/market-prices" element={<MarketPrices />} />
                 <Route path="/dashboard/alerts" element={<Alerts />} />
                 <Route path="/dashboard/profile" element={<Profile />} />
+                <Route path="/dashboard/summary" element={<Summary />} />
               </Route>
               <Route path="*" element={<NotFound />} />
             </Routes>

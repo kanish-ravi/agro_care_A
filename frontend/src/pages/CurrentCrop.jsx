@@ -17,13 +17,104 @@ import {
   TrendingUp,
   Calendar,
   Leaf,
+  Youtube,
+  BookOpen,
+  ExternalLink,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiPost, apiGet } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 
-const cropOptions = ["Wheat", "Rice", "Corn", "Cotton", "Sugarcane", "Soybean"];
+const cropOptions = [
+  "Wheat", "Rice", "Corn", "Cotton", "Sugarcane", "Soybean",
+  "Barley", "Millet", "Sorghum", "Potato", "Tomato", "Onion",
+  "Chili", "Turmeric", "Ginger", "Others"
+];
+
+// Crop resources mapping
+const cropResources = {
+  "Wheat": {
+    youtube: "https://www.youtube.com/watch?v=dQw4w9WgXcQ", // Replace with actual wheat cultivation video
+    article: "https://en.wikipedia.org/wiki/Wheat",
+    articleTitle: "Wheat Cultivation Guide"
+  },
+  "Rice": {
+    youtube: "https://www.youtube.com/watch?v=dQw4w9WgXcQ", // Replace with actual rice cultivation video
+    article: "https://en.wikipedia.org/wiki/Rice",
+    articleTitle: "Rice Farming Techniques"
+  },
+  "Corn": {
+    youtube: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    article: "https://en.wikipedia.org/wiki/Maize",
+    articleTitle: "Corn/Maize Growing Guide"
+  },
+  "Cotton": {
+    youtube: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    article: "https://en.wikipedia.org/wiki/Cotton",
+    articleTitle: "Cotton Cultivation Methods"
+  },
+  "Sugarcane": {
+    youtube: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    article: "https://en.wikipedia.org/wiki/Sugarcane",
+    articleTitle: "Sugarcane Farming Guide"
+  },
+  "Soybean": {
+    youtube: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    article: "https://en.wikipedia.org/wiki/Soybean",
+    articleTitle: "Soybean Production Guide"
+  },
+  "Barley": {
+    youtube: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    article: "https://en.wikipedia.org/wiki/Barley",
+    articleTitle: "Barley Cultivation"
+  },
+  "Millet": {
+    youtube: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    article: "https://en.wikipedia.org/wiki/Millet",
+    articleTitle: "Millet Growing Guide"
+  },
+  "Sorghum": {
+    youtube: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    article: "https://en.wikipedia.org/wiki/Sorghum",
+    articleTitle: "Sorghum Farming"
+  },
+  "Potato": {
+    youtube: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    article: "https://en.wikipedia.org/wiki/Potato",
+    articleTitle: "Potato Cultivation Guide"
+  },
+  "Tomato": {
+    youtube: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    article: "https://en.wikipedia.org/wiki/Tomato",
+    articleTitle: "Tomato Growing Techniques"
+  },
+  "Onion": {
+    youtube: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    article: "https://en.wikipedia.org/wiki/Onion",
+    articleTitle: "Onion Farming Guide"
+  },
+  "Chili": {
+    youtube: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    article: "https://en.wikipedia.org/wiki/Chili_pepper",
+    articleTitle: "Chili Pepper Cultivation"
+  },
+  "Turmeric": {
+    youtube: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    article: "https://en.wikipedia.org/wiki/Turmeric",
+    articleTitle: "Turmeric Growing Guide"
+  },
+  "Ginger": {
+    youtube: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    article: "https://en.wikipedia.org/wiki/Ginger",
+    articleTitle: "Ginger Cultivation Methods"
+  },
+  "Others": {
+    youtube: "",
+    article: "",
+    articleTitle: ""
+  }
+};
 
 const CurrentCrop = () => {
   const { toast } = useToast();
@@ -32,9 +123,11 @@ const CurrentCrop = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [currentCrop, setCurrentCrop] = useState(null);
   const [todayGuidance, setTodayGuidance] = useState(null);
+  const [weatherForecast, setWeatherForecast] = useState(null);
   const [showStartForm, setShowStartForm] = useState(false);
   const [formData, setFormData] = useState({
     cropName: "",
+    customCropName: "",
     fieldSize: "",
     startDate: new Date().toISOString().split("T")[0],
     expectedHarvestDate: "",
@@ -60,8 +153,40 @@ const CurrentCrop = () => {
     try {
       const data = await apiGet("/api/current-crop/today");
       setTodayGuidance(data);
+      // Load weather forecast
+      loadWeatherForecast();
+      
+      // Auto-save summary for Current Crop daily guidance
+      if (currentCrop && data) {
+        try {
+          const summaryContent = `Crop: ${currentCrop.cropName}\nField Size: ${currentCrop.fieldSize} acres\nCurrent Stage: ${data.currentStage}\nDays Since Start: ${data.daysSinceStart || 0}\n\nWeather Conditions:\n- Temperature: ${data.weather?.temperature?.toFixed(1)}°C\n- Humidity: ${data.weather?.humidity}%\n- Rainfall: ${data.weather?.rainfall?.toFixed(1)}mm\n- Wind Speed: ${data.weather?.windSpeed?.toFixed(1)} km/h\n\nWater Required: ${data.waterRequired} liters\n\nRecommendations:\n${data.recommendations?.map(r => `- ${r}`).join('\n') || 'None'}\n\n${data.pestControl ? `Pest Control: ${data.pestControl}` : ''}`;
+          
+          await apiPost("/api/summary", {
+            featureType: "Current Crop",
+            title: `Daily Guidance - ${currentCrop.cropName} (${new Date().toLocaleDateString()})`,
+            content: summaryContent,
+            metadata: {
+              cropName: currentCrop.cropName,
+              fieldSize: currentCrop.fieldSize,
+              currentStage: data.currentStage,
+              daysSinceStart: data.daysSinceStart,
+            },
+          });
+        } catch (summaryErr) {
+          console.error("Failed to save summary", summaryErr);
+        }
+      }
     } catch (e) {
       console.error("Load guidance error", e);
+    }
+  };
+
+  const loadWeatherForecast = async () => {
+    try {
+      const data = await apiGet("/api/weather/forecast");
+      setWeatherForecast(data.forecast || []);
+    } catch (e) {
+      console.error("Load forecast error", e);
     }
   };
 
@@ -69,10 +194,16 @@ const CurrentCrop = () => {
     e.preventDefault();
     setIsLoading(true);
     try {
-      const data = await apiPost("/api/current-crop/start", formData);
+      const cropNameToUse = formData.cropName === "Others" ? formData.customCropName : formData.cropName;
+      if (!cropNameToUse || cropNameToUse.trim() === "") {
+        toast({ title: "Error", description: "Please enter a crop name", variant: "destructive" });
+        setIsLoading(false);
+        return;
+      }
+      const data = await apiPost("/api/current-crop/start", { ...formData, cropName: cropNameToUse });
       setCurrentCrop(data.currentCrop);
       setShowStartForm(false);
-      toast({ title: "Cultivation Started!", description: `Started tracking ${formData.cropName}` });
+      toast({ title: "Cultivation Started!", description: `Started tracking ${cropNameToUse}` });
       loadTodayGuidance();
     } catch (e) {
       toast({ title: "Error", description: e?.message || "Failed to start cultivation", variant: "destructive" });
@@ -147,10 +278,18 @@ const CurrentCrop = () => {
               <form onSubmit={handleStartCultivation} className="space-y-4">
                 <div className="space-y-2">
                   <Label>Crop Name</Label>
-                  <Select value={formData.cropName} onValueChange={(v) => setFormData({ ...formData, cropName: v })}>
+                  <Select value={formData.cropName} onValueChange={(v) => setFormData({ ...formData, cropName: v, customCropName: "" })}>
                     <SelectTrigger><SelectValue placeholder="Select crop" /></SelectTrigger>
                     <SelectContent>{cropOptions.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
                   </Select>
+                  {formData.cropName === "Others" && (
+                    <Input
+                      placeholder="Enter custom crop name"
+                      value={formData.customCropName}
+                      onChange={(e) => setFormData({ ...formData, customCropName: e.target.value })}
+                      required
+                    />
+                  )}
                 </div>
                 <div className="space-y-2">
                   <Label>Field Size (acres)</Label>
@@ -267,6 +406,48 @@ const CurrentCrop = () => {
               </Card>
             )}
 
+            {/* Weather Prediction */}
+            {weatherForecast && weatherForecast.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Cloud className="w-5 h-5 text-primary" /> Weather Prediction (5-Day Forecast)
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3">
+                    {weatherForecast.map((day, index) => (
+                      <div key={index} className="flex items-center justify-between p-3 rounded-lg bg-secondary/50">
+                        <div className="flex items-center gap-3">
+                          <div>
+                            <p className="text-sm font-medium">
+                              {index === 0 ? "Today" : new Date(day.date).toLocaleDateString("en-US", { weekday: "short" })}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {new Date(day.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-4">
+                          <div className="text-right">
+                            <p className="text-sm font-semibold">{day.maxTemp?.toFixed(1) || day.maxTemp}°C</p>
+                            <p className="text-xs text-muted-foreground">{day.minTemp?.toFixed(1) || day.minTemp}°C</p>
+                          </div>
+                          <div className="text-right">
+                            <Droplets className="w-4 h-4 text-info inline mr-1" />
+                            <span className="text-xs">{day.precipitation?.toFixed(1) || 0}mm</span>
+                          </div>
+                          <div className="text-xs capitalize text-muted-foreground">
+                            {day.condition || "Clear"}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
             {/* Lifecycle Stages */}
             <Card>
               <CardHeader>
@@ -318,6 +499,37 @@ const CurrentCrop = () => {
                   <p className="text-xs text-muted-foreground">Days Since Start</p>
                   <p className="font-semibold">{todayGuidance?.daysSinceStart || 0} days</p>
                 </div>
+                
+                {/* Crop Learning Resources */}
+                {cropResources[currentCrop.cropName] && cropResources[currentCrop.cropName].youtube && (
+                  <div className="pt-3 border-t space-y-2">
+                    <p className="text-xs text-muted-foreground mb-2">Learning Resources</p>
+                    {cropResources[currentCrop.cropName].youtube && (
+                      <a
+                        href={cropResources[currentCrop.cropName].youtube}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-2 p-2 rounded-lg bg-primary/10 hover:bg-primary/20 transition-colors group"
+                      >
+                        <Youtube className="w-4 h-4 text-destructive" />
+                        <span className="text-sm font-medium">Watch Video Guide</span>
+                        <ExternalLink className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+                      </a>
+                    )}
+                    {cropResources[currentCrop.cropName].article && (
+                      <a
+                        href={cropResources[currentCrop.cropName].article}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-2 p-2 rounded-lg bg-primary/10 hover:bg-primary/20 transition-colors group"
+                      >
+                        <BookOpen className="w-4 h-4 text-primary" />
+                        <span className="text-sm font-medium">{cropResources[currentCrop.cropName].articleTitle || "Read Article"}</span>
+                        <ExternalLink className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+                      </a>
+                    )}
+                  </div>
+                )}
               </CardContent>
             </Card>
 

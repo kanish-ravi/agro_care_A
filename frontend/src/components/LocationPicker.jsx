@@ -44,7 +44,7 @@ const LocationPicker = ({ value, onChange, className = "" }) => {
           let country = "";
           let name = "";
 
-          // Try reverse geocoding if API key is available
+          // Try reverse geocoding - multiple providers for better reliability
           try {
             const apiKey = import.meta.env.VITE_OPENWEATHER_API_KEY || "";
             if (apiKey) {
@@ -63,13 +63,31 @@ const LocationPicker = ({ value, onChange, className = "" }) => {
                 }
               }
             }
+            
+            // Fallback to Nominatim (OpenStreetMap) if OpenWeatherMap fails
+            if (!name) {
+              const nominatimResponse = await fetch(
+                `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json&addressdetails=1`
+              );
+              
+              if (nominatimResponse.ok) {
+                const data = await nominatimResponse.json();
+                if (data && data.address) {
+                  const addr = data.address;
+                  city = addr.village || addr.town || addr.city || addr.county || "";
+                  state = addr.state || addr.region || "";
+                  country = addr.country || "";
+                  name = `${city}${state ? `, ${state}` : ""}${country ? `, ${country}` : ""}`;
+                }
+              }
+            }
           } catch (e) {
-            console.log("Reverse geocoding failed, using coordinates");
+            console.log("Reverse geocoding failed, trying alternative");
           }
 
-          // Fallback: use coordinates if reverse geocoding fails
-          if (!name) {
-            name = `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
+          // Final fallback: use coordinates formatted as location
+          if (!name || name.trim() === "") {
+            name = `Location (${latitude.toFixed(4)}, ${longitude.toFixed(4)})`;
           }
 
           const newLocation = {
@@ -86,9 +104,9 @@ const LocationPicker = ({ value, onChange, className = "" }) => {
             onChange(newLocation);
           }
         } catch (e) {
-          // Fallback: use coordinates
+          // Fallback: use formatted coordinates as location name
           const newLocation = {
-            name: `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`,
+            name: `Location (${latitude.toFixed(4)}, ${longitude.toFixed(4)})`,
             city: "",
             state: "",
             country: "",
@@ -173,7 +191,7 @@ const LocationPicker = ({ value, onChange, className = "" }) => {
         />
       </div>
 
-      {(location.lat && location.lon) && (
+      {(location.lat && location.lon) && location.name && !location.name.includes("Location (") && (
         <p className="text-xs text-muted-foreground">
           Coordinates: {location.lat.toFixed(4)}, {location.lon.toFixed(4)}
         </p>

@@ -10,6 +10,7 @@ import currentCropRoutes from "./routes/currentCrop.js";
 import notificationRoutes from "./routes/notifications.js";
 import cropRecommendationRoutes from "./routes/cropRecommendation.js";
 import profileRoutes from "./routes/profile.js";
+import summaryRoutes from "./routes/summary.js";
 
 dotenv.config();
 
@@ -31,8 +32,16 @@ app.use("/api/current-crop", currentCropRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/crop-recommendation", cropRecommendationRoutes);
 app.use("/api/profile", profileRoutes);
+app.use("/api/summary", summaryRoutes);
 
-app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
+app.get("/api/health", (_req, res) => {
+  const mongoStatus = mongoose.connection.readyState === 1 ? "connected" : "disconnected";
+  res.json({ 
+    status: "ok", 
+    mongodb: mongoStatus,
+    timestamp: new Date().toISOString()
+  });
+});
 
 const MONGO_URI = process.env.MONGO_URI;
 const PREFERRED_PORT = parseInt(process.env.PORT || "5000", 10);
@@ -50,10 +59,20 @@ function tryListen(port) {
   });
 }
 
+// MongoDB connection options for better reliability
+const mongooseOptions = {
+  serverSelectionTimeoutMS: 10000, // 10 seconds
+  socketTimeoutMS: 45000,
+  connectTimeoutMS: 10000,
+  retryWrites: true,
+  w: 'majority',
+  maxPoolSize: 10,
+};
+
 mongoose
-  .connect(MONGO_URI)
+  .connect(MONGO_URI, mongooseOptions)
   .then(async () => {
-    console.log("MongoDB connected");
+    console.log("MongoDB connected successfully");
     let port = PREFERRED_PORT;
     const maxAttempts = 5;
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
@@ -73,7 +92,14 @@ mongoose
     }
   })
   .catch((err) => {
-    console.error("Mongo connect error", err);
+    console.error("MongoDB connection error:", err.message);
+    console.error("\nTroubleshooting tips:");
+    console.error("1. Check your MongoDB Atlas IP whitelist - add 0.0.0.0/0 for testing");
+    console.error("2. Verify your MONGO_URI in backend/.env file");
+    console.error("3. Check your internet connection");
+    console.error("4. Ensure MongoDB Atlas cluster is running");
+    console.error("\nFor local MongoDB, use: mongodb://localhost:27017/agrocare");
+    console.error("\nError details:", err);
     process.exit(1);
   });
 

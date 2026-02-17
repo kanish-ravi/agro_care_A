@@ -12,18 +12,18 @@
      { value: "24/7", label: "AI Support" },
    ];
  
-   return (
-     <section className="relative min-h-screen flex items-center pt-20 overflow-hidden">
-       {/* Background Image with Overlay */}
-       <div className="absolute inset-0 z-0">
-         <img
-           src={heroImage}
-           alt="Agricultural landscape"
-           className="w-full h-full object-cover"
-         />
-         <div className="absolute inset-0 bg-gradient-to-r from-green-dark/95 via-green-dark/80 to-green-dark/60" />
-         <div className="absolute inset-0 bg-gradient-to-t from-green-dark/90 via-transparent to-transparent" />
-       </div>
+  return (
+    <section className="relative min-h-[120vh] flex items-center pt-20 overflow-hidden">
+      {/* Background Image with Overlay */}
+      <div className="absolute inset-0 z-0">
+        <img
+          src={heroImage}
+          alt="Agricultural landscape"
+          className="w-full h-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-green-dark/95 via-green-dark/80 to-green-dark/60" />
+        <div className="absolute inset-0 bg-gradient-to-t from-green-dark/90 via-transparent to-transparent" />
+      </div>
  
        {/* Floating Elements */}
        <motion.div
@@ -104,39 +104,41 @@
              </Button>
            </motion.div>
  
-           {/* Stats */}
-           <motion.div
-             initial={{ opacity: 0, y: 20 }}
-             animate={{ opacity: 1, y: 0 }}
-             transition={{ duration: 0.6, delay: 0.4 }}
-             className="grid grid-cols-2 sm:grid-cols-4 gap-6 md:gap-8"
-           >
-             {stats.map((stat, index) => (
-               <div key={index} className="text-center sm:text-left">
-                 <div className="text-3xl md:text-4xl font-display font-bold text-accent mb-1">
-                   {stat.value}
-                 </div>
-                 <div className="text-sm text-primary-foreground/70">{stat.label}</div>
-               </div>
-             ))}
-           </motion.div>
+          {/* Stats */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.4 }}
+            className="grid grid-cols-2 sm:grid-cols-4 gap-6 md:gap-8 mb-16"
+          >
+            {stats.map((stat, index) => (
+              <div key={index} className="text-center sm:text-left">
+                <div className="text-3xl md:text-4xl font-display font-bold text-accent mb-2">
+                  {stat.value}
+                </div>
+                <div className="text-sm md:text-base font-medium text-primary-foreground drop-shadow-lg">
+                  {stat.label}
+                </div>
+              </div>
+            ))}
+          </motion.div>
          </div>
        </div>
  
-       {/* Bottom Wave */}
-       <div className="absolute bottom-0 left-0 right-0">
-         <svg
-           viewBox="0 0 1440 120"
-           fill="none"
-           xmlns="http://www.w3.org/2000/svg"
-           className="w-full"
-         >
-           <path
-             d="M0 120L60 110C120 100 240 80 360 70C480 60 600 60 720 65C840 70 960 80 1080 85C1200 90 1320 90 1380 90L1440 90V120H1380C1320 120 1200 120 1080 120C960 120 840 120 720 120C600 120 480 120 360 120C240 120 120 120 60 120H0Z"
-             fill="hsl(90, 20%, 98%)"
-           />
-         </svg>
-       </div>
+      {/* Bottom Wave - Green Theme */}
+      <div className="absolute bottom-0 left-0 right-0 z-10">
+        <svg
+          viewBox="0 0 1440 120"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          className="w-full"
+        >
+          <path
+            d="M0 120L60 110C120 100 240 80 360 70C480 60 600 60 720 65C840 70 960 80 1080 85C1200 90 1320 90 1380 90L1440 90V120H1380C1320 120 1200 120 1080 120C960 120 840 120 720 120C600 120 480 120 360 120C240 120 120 120 60 120H0Z"
+            fill="hsl(142, 64%, 28%)"
+          />
+        </svg>
+      </div>
      </section>
    );
  };

@@ -1,4 +1,5 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
+// Use proxy in development, or explicit URL in production
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? "" : "http://localhost:5000");
 
 function getAuthHeaders() {
   try {
@@ -47,6 +48,27 @@ export async function apiPost(path, body, options = {}) {
 export async function apiGet(path, options = {}) {
   const res = await fetch(`${API_BASE_URL}${path}`, {
     method: "GET",
+    headers: {
+      ...getAuthHeaders(),
+      ...(options.headers || {}),
+    },
+    credentials: "include",
+  });
+
+  const data = await parseJsonSafely(res);
+  if (!res.ok) {
+    const msg = data?.message || data?.error || `Request failed (${res.status})`;
+    const err = new Error(msg);
+    err.status = res.status;
+    err.data = data;
+    throw err;
+  }
+  return data;
+}
+
+export async function apiDelete(path, options = {}) {
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    method: "DELETE",
     headers: {
       ...getAuthHeaders(),
       ...(options.headers || {}),

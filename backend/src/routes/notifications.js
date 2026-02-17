@@ -68,6 +68,63 @@ router.get("/", authRequired, async (req, res) => {
       }
     }
 
+    // Get weather forecast for alerts
+    try {
+      const forecastUrl = weatherApiKey
+        ? `https://api.openweathermap.org/data/2.5/forecast?lat=${user.location.lat}&lon=${user.location.lon}&appid=${weatherApiKey}&units=metric`
+        : `https://api.open-meteo.com/v1/forecast?latitude=${user.location.lat}&longitude=${user.location.lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto`;
+      
+      const forecastResp = await fetch(forecastUrl);
+      if (forecastResp.ok) {
+        const forecastData = await forecastResp.json();
+        
+        // Check tomorrow's weather for alerts
+        let tomorrowPrecipitation = 0;
+        let tomorrowMaxTemp = 25;
+        
+        if (weatherApiKey && forecastData.list) {
+          // OpenWeatherMap format
+          const tomorrow = forecastData.list.find(item => {
+            const itemDate = new Date(item.dt * 1000);
+            const tomorrowDate = new Date();
+            tomorrowDate.setDate(tomorrowDate.getDate() + 1);
+            return itemDate.toDateString() === tomorrowDate.toDateString();
+          });
+          if (tomorrow) {
+            tomorrowPrecipitation = tomorrow.rain?.["3h"] || 0;
+            tomorrowMaxTemp = tomorrow.main.temp_max;
+          }
+        } else if (forecastData.daily) {
+          // Open-Meteo format
+          tomorrowPrecipitation = forecastData.daily.precipitation_sum?.[1] || 0;
+          tomorrowMaxTemp = forecastData.daily.temperature_2m_max?.[1] || 25;
+        }
+        
+        // Weather forecast alerts
+        if (tomorrowPrecipitation > 10) {
+          notifications.push({
+            type: "weather",
+            title: "Weather Forecast Alert",
+            message: `Heavy rainfall expected tomorrow (${tomorrowPrecipitation.toFixed(1)}mm). Plan irrigation and drainage accordingly.`,
+            severity: "warning",
+            time: new Date().toISOString(),
+          });
+        }
+        
+        if (tomorrowMaxTemp > 35) {
+          notifications.push({
+            type: "weather",
+            title: "High Temperature Alert",
+            message: `High temperature expected tomorrow (${tomorrowMaxTemp.toFixed(1)}°C). Ensure adequate irrigation and shade if needed.`,
+            severity: "warning",
+            time: new Date().toISOString(),
+          });
+        }
+      }
+    } catch (e) {
+      console.error("Forecast fetch error", e);
+    }
+
     // Get current crop and water requirement
     const currentCrop = await CurrentCrop.findOne({ user: req.user.id, isCompleted: false });
     if (currentCrop) {

@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Leaf, LayoutDashboard, Sprout, Shield, TrendingUp, Droplets, Camera, Coins, Bell, Settings, LogOut, ChevronLeft, ChevronRight } from "lucide-react";
+import { Leaf, LayoutDashboard, Sprout, Shield, TrendingUp, Droplets, Camera, Coins, Bell, Settings, LogOut, ChevronLeft, ChevronRight, FileText } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
@@ -14,6 +14,7 @@ const navItems = [
   { icon: Droplets, label: "Resource Planning", href: "/dashboard/resource-planning" },
   { icon: Camera, label: "Disease Detection", href: "/dashboard/disease-detection" },
   { icon: Coins, label: "Market Prices", href: "/dashboard/market-prices" },
+  { icon: FileText, label: "Summaries", href: "/dashboard/summary" },
   { icon: Bell, label: "Alerts", href: "/dashboard/alerts" },
   { icon: Settings, label: "Profile", href: "/dashboard/profile" },
 ];

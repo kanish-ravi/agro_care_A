@@ -58,4 +58,78 @@ router.get("/today", authRequired, async (req, res) => {
   }
 });
 
+// Get weather forecast (5-day)
+router.get("/forecast", authRequired, async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id);
+    if (!user || !user.location?.lat || !user.location?.lon) {
+      return res.status(400).json({ message: "User location not set" });
+    }
+
+    const weatherApiKey = process.env.OPENWEATHER_API_KEY || "";
+    
+    if (!weatherApiKey) {
+      // Fallback to Open-Meteo
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${user.location.lat}&longitude=${user.location.lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,weathercode&timezone=auto`;
+      const resp = await fetch(url);
+      const data = await resp.json();
+
+      const forecast = (data.daily?.time || []).slice(0, 5).map((date, i) => ({
+        date,
+        maxTemp: data.daily.temperature_2m_max[i],
+        minTemp: data.daily.temperature_2m_min[i],
+        precipitation: data.daily.precipitation_sum[i] || 0,
+        weatherCode: data.daily.weathercode[i],
+      }));
+
+      res.json({ forecast });
+      return;
+    }
+
+    // Use OpenWeatherMap
+    const url = `https://api.openweathermap.org/data/2.5/forecast?lat=${user.location.lat}&lon=${user.location.lon}&appid=${weatherApiKey}&units=metric`;
+    const resp = await fetch(url);
+    
+    if (!resp.ok) {
+      throw new Error("Weather API error");
+    }
+
+    const data = await resp.json();
+    const forecast = [];
+    const dailyData = {};
+
+    // Group by date
+    data.list.forEach((item) => {
+      const date = item.dt_txt.split(" ")[0];
+      if (!dailyData[date]) {
+        dailyData[date] = {
+          date,
+          temps: [],
+          precipitation: [],
+          conditions: [],
+        };
+      }
+      dailyData[date].temps.push(item.main.temp);
+      dailyData[date].precipitation.push(item.rain?.["3h"] || 0);
+      dailyData[date].conditions.push(item.weather[0].main);
+    });
+
+    // Process into daily forecast
+    Object.values(dailyData).slice(0, 5).forEach((day) => {
+      forecast.push({
+        date: day.date,
+        maxTemp: Math.max(...day.temps),
+        minTemp: Math.min(...day.temps),
+        precipitation: day.precipitation.reduce((a, b) => a + b, 0),
+        condition: day.conditions[Math.floor(day.conditions.length / 2)],
+      });
+    });
+
+    res.json({ forecast });
+  } catch (e) {
+    console.error("Forecast error", e);
+    res.status(500).json({ message: "Forecast fetch failed" });
+  }
+});
+
 export default router;

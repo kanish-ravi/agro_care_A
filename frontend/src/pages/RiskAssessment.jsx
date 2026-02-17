@@ -25,6 +25,26 @@ const RiskAssessment = () => {
       const data = await apiPost("/api/ai/crop-advisor", { type: "risk-assessment", data: formData });
       setResult(data);
       toast({ title: "Risk Assessment Complete!", description: "Weather-based risk analysis ready." });
+      
+      // Auto-save summary
+      try {
+        const summaryContent = `Risk Level: ${data.level} (Score: ${data.score})\n\nWeather Conditions:\n- Temperature: ${data.weather.temperature}°C\n- Humidity: ${data.weather.humidity}%\n- Rainfall: ${data.weather.rainfall}\n- Wind: ${data.weather.wind} km/h\n\nRisk Factors:\n${data.risks.map(r => `- ${r}`).join('\n')}\n\nRecommendations:\n${data.recommendations.map(r => `- ${r}`).join('\n')}`;
+        
+        await apiPost("/api/summary", {
+          featureType: "Crop Risk Assessment",
+          title: `Risk Assessment - ${formData.cropType || 'Crop'}`,
+          content: summaryContent,
+          metadata: {
+            cropType: formData.cropType,
+            sowingDate: formData.sowingDate,
+            location: formData.location,
+            riskLevel: data.level,
+            riskScore: data.score,
+          },
+        });
+      } catch (summaryErr) {
+        console.error("Failed to save summary", summaryErr);
+      }
     } catch (err) {
       toast({ title: "Error", description: err?.message || "Failed to assess risk", variant: "destructive" });
     }
