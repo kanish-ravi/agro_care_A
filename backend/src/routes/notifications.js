@@ -125,7 +125,7 @@ router.get("/", authRequired, async (req, res) => {
       console.error("Forecast fetch error", e);
     }
 
-    // Get current crop and water requirement
+    // Get current crop and water requirement + stage guidance
     const currentCrop = await CurrentCrop.findOne({ user: req.user.id, isCompleted: false });
     if (currentCrop) {
       const temp = weatherData?.main?.temp || 25;
@@ -140,16 +140,45 @@ router.get("/", authRequired, async (req, res) => {
         time: new Date().toISOString(),
       });
 
-      // Growth stage suggestions
-      if (currentCrop.currentStage === "flowering") {
-        notifications.push({
-          type: "general",
-          title: "Important Cultivation Suggestion",
-          message: "Your crop is in the flowering stage. This is critical - maintain consistent moisture and watch for pests.",
-          severity: "warning",
-          time: new Date().toISOString(),
-        });
+      // Growth stage suggestions and next-stage guidance
+      const stageOrder = ["seeding", "germination", "vegetative", "flowering", "harvest"];
+      const currentIndex = stageOrder.indexOf(currentCrop.currentStage || "seeding");
+      const nextStage = stageOrder[Math.min(currentIndex + 1, stageOrder.length - 1)];
+
+      let stageMessage = "";
+      switch (currentCrop.currentStage) {
+        case "seeding":
+          stageMessage =
+            "You are in the Seeding stage. In the next few days, check for Germination and update the stage when seedlings emerge.";
+          break;
+        case "germination":
+          stageMessage =
+            "Seeds have germinated. As plants grow, move to the Vegetative stage when there is strong leaf growth.";
+          break;
+        case "vegetative":
+          stageMessage =
+            "Plants are in the Vegetative stage. Monitor for flower buds and switch to the Flowering stage when they appear.";
+          break;
+        case "flowering":
+          stageMessage =
+            "Your crop is in the Flowering stage. Maintain consistent moisture and plan for Harvest when grains/fruits mature.";
+          break;
+        case "harvest":
+          stageMessage =
+            "Harvest stage reached. Record your final yield and complete cultivation to view Profit & Loss analysis.";
+          break;
+        default:
+          stageMessage =
+            "Track your crop lifecycle and update the stage as the crop grows for better guidance.";
       }
+
+      notifications.push({
+        type: "resource",
+        title: `Next Stage: ${nextStage.charAt(0).toUpperCase() + nextStage.slice(1)}`,
+        message: stageMessage,
+        severity: currentCrop.currentStage === "flowering" ? "warning" : "info",
+        time: new Date().toISOString(),
+      });
     }
 
     res.json({ notifications });

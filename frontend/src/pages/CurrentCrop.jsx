@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { motion } from "framer-motion";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import { Button } from "@/components/ui/button";
@@ -25,11 +25,47 @@ import { useToast } from "@/hooks/use-toast";
 import { apiPost, apiGet } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
+import { CROP_OPTIONS_WITH_OTHERS } from "@/constants/crops";
 
-const cropOptions = [
-  "Wheat", "Rice", "Corn", "Cotton", "Sugarcane", "Soybean",
-  "Barley", "Millet", "Sorghum", "Potato", "Tomato", "Onion",
-  "Chili", "Turmeric", "Ginger", "Others"
+const cropOptions = CROP_OPTIONS_WITH_OTHERS;
+
+// Simple lifecycle stage visuals sourced from open agriculture image resources
+const lifecycleStages = [
+  {
+    key: "seeding",
+    label: "Seed Selection",
+    description: "Choosing high–quality, disease‑free seeds.",
+    image:
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Soybean_seeds.jpg/640px-Soybean_seeds.jpg",
+  },
+  {
+    key: "germination",
+    label: "Germination",
+    description: "Seeds sprout and emerge from the soil.",
+    image:
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/2/26/Seed_germination.jpg/640px-Seed_germination.jpg",
+  },
+  {
+    key: "vegetative",
+    label: "Vegetative",
+    description: "Leaves and stems grow rapidly.",
+    image:
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Maize_field_belgium_Luc_Viatour.jpg/640px-Maize_field_belgium_Luc_Viatour.jpg",
+  },
+  {
+    key: "flowering",
+    label: "Flowering",
+    description: "Plants bloom and form reproductive organs.",
+    image:
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7a/Wheat_ears.jpg/640px-Wheat_ears.jpg",
+  },
+  {
+    key: "harvest",
+    label: "Harvesting",
+    description: "Mature crop is harvested from the field.",
+    image:
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/Combine_harvesting_wheat.jpg/640px-Combine_harvesting_wheat.jpg",
+  },
 ];
 
 // Crop resources mapping
@@ -132,6 +168,12 @@ const CurrentCrop = () => {
     startDate: new Date().toISOString().split("T")[0],
     expectedHarvestDate: "",
   });
+  const [showCompleteForm, setShowCompleteForm] = useState(false);
+  const [completeForm, setCompleteForm] = useState({
+    finalYield: "",
+    marketPrice: "",
+    totalInvestment: "",
+  });
 
   useEffect(() => {
     loadCurrentCrop();
@@ -221,23 +263,40 @@ const CurrentCrop = () => {
     }
   };
 
-  const handleComplete = async () => {
-    const finalYield = prompt("Enter final yield (quintals):");
-    const marketPrice = prompt("Enter market price per quintal (₹):");
-    const totalInvestment = prompt("Enter total investment (₹):");
+  const handleCompleteSubmit = async (e) => {
+    e.preventDefault();
 
-    if (!finalYield || !marketPrice || !totalInvestment) return;
+    const finalYield = parseFloat(completeForm.finalYield);
+    const marketPrice = parseFloat(completeForm.marketPrice);
+    const totalInvestment = parseFloat(completeForm.totalInvestment);
+
+    if (!finalYield || !marketPrice || !totalInvestment) {
+      toast({
+        title: "Missing details",
+        description: "Please enter final yield, market price, and total investment.",
+        variant: "destructive",
+      });
+      return;
+    }
 
     try {
       const data = await apiPost("/api/current-crop/complete", {
-        finalYield: parseFloat(finalYield),
-        marketPrice: parseFloat(marketPrice),
-        totalInvestment: parseFloat(totalInvestment),
+        finalYield,
+        marketPrice,
+        totalInvestment,
       });
       setCurrentCrop(data.currentCrop);
-      toast({ title: "Cultivation Completed!", description: "Profit/Loss summary available" });
+      setShowCompleteForm(false);
+      toast({
+        title: "Cultivation Completed!",
+        description: "Scroll down to view Profit & Loss analysis.",
+      });
     } catch (e) {
-      toast({ title: "Error", description: "Failed to complete cultivation", variant: "destructive" });
+      toast({
+        title: "Error",
+        description: "Failed to complete cultivation",
+        variant: "destructive",
+      });
     }
   };
 
@@ -246,6 +305,23 @@ const CurrentCrop = () => {
     const currentIndex = stages.indexOf(currentCrop?.currentStage || "seeding");
     return ((currentIndex + 1) / stages.length) * 100;
   };
+
+  const profitStatus = useMemo(() => {
+    if (!currentCrop || typeof currentCrop.profit !== "number") return "neutral";
+    const profit = currentCrop.profit;
+    const investment = currentCrop.totalInvestment || 1;
+    const ratio = profit / investment;
+
+    if (profit > 0 && ratio >= 0.25) return "high-profit";
+    if (profit > 0) return "moderate-profit";
+    if (profit === 0) return "neutral";
+    return "loss";
+  }, [currentCrop]);
+
+  const currentLifecycleKey = useMemo(
+    () => currentCrop?.currentStage || todayGuidance?.currentStage || "seeding",
+    [currentCrop?.currentStage, todayGuidance?.currentStage],
+  );
 
   if (!currentCrop && !showStartForm) {
     return (
@@ -457,19 +533,69 @@ const CurrentCrop = () => {
                 <div className="space-y-4">
                   <Progress value={getStageProgress()} className="h-3" />
                   <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
-                    {["seeding", "germination", "vegetative", "flowering", "harvest"].map((stage) => (
-                      <button
-                        key={stage}
-                        onClick={() => handleUpdateStage(stage)}
-                        className={`p-2 rounded-lg text-xs font-medium capitalize transition-colors ${
-                          currentCrop.currentStage === stage
-                            ? "bg-primary text-primary-foreground"
-                            : "bg-secondary text-muted-foreground hover:bg-secondary/80"
-                        }`}
-                      >
-                        {stage}
-                      </button>
-                    ))}
+                    {["seeding", "germination", "vegetative", "flowering", "harvest"].map(
+                      (stage) => (
+                        <button
+                          key={stage}
+                          onClick={() => handleUpdateStage(stage)}
+                          className={`p-2 rounded-lg text-xs font-medium capitalize transition-colors ${
+                            currentCrop.currentStage === stage
+                              ? "bg-primary text-primary-foreground"
+                              : "bg-secondary text-muted-foreground hover:bg-secondary/80"
+                          }`}
+                        >
+                          {stage}
+                        </button>
+                      ),
+                    )}
+                  </div>
+
+                  {/* Visual lifecycle images directly below Crop Lifecycle */}
+                  <div className="pt-3 border-t border-border">
+                    <p className="text-xs text-muted-foreground mb-2">
+                      Visual guide for each growth stage
+                    </p>
+                    <div className="flex gap-4 overflow-x-auto pb-1">
+                      {lifecycleStages.map((stage) => {
+                        const isActive = currentLifecycleKey === stage.key;
+                        return (
+                          <div
+                            key={stage.key}
+                            className={`min-w-[150px] rounded-xl border bg-card shadow-sm overflow-hidden flex-shrink-0 transition-transform ${
+                              isActive ? "border-primary shadow-green scale-[1.02]" : "border-border"
+                            }`}
+                          >
+                            <div className="h-20 w-full overflow-hidden">
+                              <img
+                                src={stage.image}
+                                alt={stage.label}
+                                className="h-full w-full object-cover"
+                                loading="lazy"
+                              />
+                            </div>
+                            <div className="p-2 space-y-1">
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className={`h-1.5 w-1.5 rounded-full ${
+                                    isActive ? "bg-primary" : "bg-muted-foreground/40"
+                                  }`}
+                                />
+                                <p
+                                  className={`text-xs font-semibold ${
+                                    isActive ? "text-primary" : "text-foreground"
+                                  }`}
+                                >
+                                  {stage.label}
+                                </p>
+                              </div>
+                              <p className="text-[11px] text-muted-foreground leading-snug">
+                                {stage.description}
+                              </p>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
               </CardContent>
@@ -534,42 +660,176 @@ const CurrentCrop = () => {
             </Card>
 
             {currentCrop.isCompleted && (
-              <Card className="bg-success/10 border-success/20">
+              <Card
+                className={`border-0 text-primary-foreground bg-gradient-to-br ${
+                  profitStatus === "high-profit"
+                    ? "from-emerald-600 via-green-600 to-emerald-800 shadow-green"
+                    : profitStatus === "moderate-profit"
+                    ? "from-green-500 via-lime-500 to-emerald-600"
+                    : profitStatus === "neutral"
+                    ? "from-slate-500 via-slate-600 to-slate-700"
+                    : "from-red-600 via-amber-500 to-rose-700"
+                }`}
+              >
                 <CardHeader>
-                  <CardTitle className="text-success">Profit & Loss Summary</CardTitle>
+                  <CardTitle className="flex items-center justify-between">
+                    <span>Profit &amp; Loss Prediction</span>
+                    <TrendingUp className="w-5 h-5 opacity-80" />
+                  </CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-3">
-                  <div>
-                    <p className="text-xs text-muted-foreground">Total Investment</p>
-                    <p className="font-semibold">₹{currentCrop.totalInvestment?.toLocaleString()}</p>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <p className="text-xs/relaxed opacity-80">Total Investment</p>
+                      <p className="text-lg font-semibold">
+                        ₹{currentCrop.totalInvestment?.toLocaleString()}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs/relaxed opacity-80">Total Revenue</p>
+                      <p className="text-lg font-semibold">
+                        ₹{currentCrop.totalRevenue?.toLocaleString()}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs/relaxed opacity-80">Final Yield</p>
+                      <p className="text-lg font-semibold">
+                        {currentCrop.finalYield} quintals
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs/relaxed opacity-80">Market Price</p>
+                      <p className="text-lg font-semibold">
+                        ₹{currentCrop.marketPrice}/quintal
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">Final Yield</p>
-                    <p className="font-semibold">{currentCrop.finalYield} quintals</p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">Market Price</p>
-                    <p className="font-semibold">₹{currentCrop.marketPrice}/quintal</p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">Total Revenue</p>
-                    <p className="font-semibold">₹{currentCrop.totalRevenue?.toLocaleString()}</p>
-                  </div>
-                  <div className="pt-3 border-t">
-                    <p className="text-xs text-muted-foreground">Profit/Loss</p>
-                    <p className={`text-2xl font-bold ${currentCrop.profit >= 0 ? "text-success" : "text-destructive"}`}>
-                      {currentCrop.profit >= 0 ? "+" : ""}₹{currentCrop.profit?.toLocaleString()}
-                    </p>
+
+                  <div className="pt-4 border-t border-white/20">
+                    <p className="text-xs/relaxed opacity-80 mb-1">Net Result</p>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-baseline gap-2">
+                        <span
+                          className={`text-3xl font-extrabold ${
+                            currentCrop.profit > 0
+                              ? "text-emerald-100"
+                              : currentCrop.profit < 0
+                              ? "text-rose-100"
+                              : "text-slate-100"
+                          }`}
+                        >
+                          {currentCrop.profit >= 0 ? "+" : "-"}₹
+                          {Math.abs(currentCrop.profit || 0).toLocaleString()}
+                        </span>
+                      </div>
+                      <div className="text-right text-xs opacity-90">
+                        {profitStatus === "high-profit" && (
+                          <span>Excellent profitability this season.</span>
+                        )}
+                        {profitStatus === "moderate-profit" && (
+                          <span>Good profit with scope for optimization.</span>
+                        )}
+                        {profitStatus === "neutral" && (
+                          <span>Break-even outcome. Review cost efficiencies.</span>
+                        )}
+                        {profitStatus === "loss" && (
+                          <span>Loss recorded. Consider revising crop plan next season.</span>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 </CardContent>
               </Card>
             )}
 
             {!currentCrop.isCompleted && (
-              <Button onClick={handleComplete} variant="outline" className="w-full">
-                Complete Cultivation
-              </Button>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Complete Cultivation</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {!showCompleteForm ? (
+                    <Button
+                      onClick={() => setShowCompleteForm(true)}
+                      variant="outline"
+                      className="w-full"
+                    >
+                      Complete Cultivation
+                    </Button>
+                  ) : (
+                    <form onSubmit={handleCompleteSubmit} className="space-y-4">
+                      <div className="grid grid-cols-1 gap-3">
+                        <div className="space-y-1.5">
+                          <Label>Final Yield (quintals)</Label>
+                          <Input
+                            type="number"
+                            step="0.1"
+                            min="0"
+                            value={completeForm.finalYield}
+                            onChange={(e) =>
+                              setCompleteForm({ ...completeForm, finalYield: e.target.value })
+                            }
+                            placeholder="e.g., 45"
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label>Market Price per quintal (₹)</Label>
+                          <Input
+                            type="number"
+                            step="0.1"
+                            min="0"
+                            value={completeForm.marketPrice}
+                            onChange={(e) =>
+                              setCompleteForm({ ...completeForm, marketPrice: e.target.value })
+                            }
+                            placeholder="e.g., 3200"
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label>Total Investment (₹)</Label>
+                          <Input
+                            type="number"
+                            step="0.1"
+                            min="0"
+                            value={completeForm.totalInvestment}
+                            onChange={(e) =>
+                              setCompleteForm({
+                                ...completeForm,
+                                totalInvestment: e.target.value,
+                              })
+                            }
+                            placeholder="e.g., 95000"
+                          />
+                        </div>
+                      </div>
+                      <div className="flex gap-3">
+                        <Button type="submit" className="flex-1">
+                          Save &amp; Complete
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="flex-1"
+                          onClick={() => {
+                            setShowCompleteForm(false);
+                            setCompleteForm({
+                              finalYield: "",
+                              marketPrice: "",
+                              totalInvestment: "",
+                            });
+                          }}
+                        >
+                          Cancel
+                        </Button>
+                      </div>
+                    </form>
+                  )}
+                </CardContent>
+              </Card>
             )}
+
+            {/* Crop Lifecycle Visual Guide */}
+            
           </motion.div>
         </div>
       </div>

@@ -10,20 +10,72 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { apiPost } from "@/lib/api";
+import { useAuth } from "@/contexts/AuthContext";
+import LocationPicker from "@/components/LocationPicker";
+import { CROP_OPTIONS_WITH_OTHERS } from "@/constants/crops";
+
+const cropOptions = CROP_OPTIONS_WITH_OTHERS;
 
 const ResourcePlanning = () => {
   const { toast } = useToast();
+  const { user } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [plan, setPlan] = useState(null);
-  const [formData, setFormData] = useState({ cropType: "", fieldSize: "", soilType: "", growthStage: "" });
+  const [location, setLocation] = useState(user?.location || null);
+  const [formData, setFormData] = useState({
+    cropType: "",
+    customCropType: "",
+    fieldSize: "",
+    soilType: "",
+    growthStage: "",
+  });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const cropNameToUse = formData.cropType === "Others" ? formData.customCropType : formData.cropType;
+    if (!cropNameToUse || cropNameToUse.trim() === "") {
+      toast({ title: "Error", description: "Please select or enter a crop type", variant: "destructive" });
+      return;
+    }
+
     setIsLoading(true);
     try {
-      const data = await apiPost("/api/ai/crop-advisor", { type: "resource-planning", data: formData });
+      const payload = {
+        ...formData,
+        cropType: cropNameToUse,
+        location: location?.name || "",
+      };
+      const data = await apiPost("/api/ai/crop-advisor", { type: "resource-planning", data: payload });
       setPlan(data);
       toast({ title: "Resource Plan Generated!", description: "Optimized fertilizer and irrigation recommendations ready." });
+
+      // Auto-save summary
+      try {
+        const summaryContent = `Crop: ${cropNameToUse}\nField Size: ${formData.fieldSize} hectares\nLocation: ${
+          location?.name || "Not specified"
+        }\nSoil Type: ${formData.soilType || "Not specified"}\nGrowth Stage: ${
+          formData.growthStage || "Not specified"
+        }\n\nTotal Cost: ₹${data.totalCost.toLocaleString()} per hectare\nSavings: ${
+          data.savingsPercent
+        }%\n\nIrrigation:\n- Frequency: ${data.irrigation.frequency}\n- Amount: ${
+          data.irrigation.amount
+        }\n\nFertilizer Recommendations:\n${data.fertilizer
+          .map((f) => `- ${f.name}: ${f.quantity} (${f.timing})`)
+          .join("\n")}`;
+
+        await apiPost("/api/summary", {
+          featureType: "Resource Planning",
+          title: `Resource Plan - ${cropNameToUse}`,
+          content: summaryContent,
+          metadata: {
+            cropType: cropNameToUse,
+            fieldSize: formData.fieldSize,
+            location: location?.name || "",
+          },
+        });
+      } catch (summaryErr) {
+        console.error("Failed to save resource planning summary", summaryErr);
+      }
     } catch (err) {
       toast({ title: "Error", description: err?.message || "Failed to generate plan", variant: "destructive" });
     }
@@ -40,11 +92,26 @@ const ResourcePlanning = () => {
               <CardHeader><CardTitle className="flex items-center gap-2"><Calculator className="w-5 h-5 text-primary" /> Farm Details</CardTitle></CardHeader>
               <CardContent>
                 <form onSubmit={handleSubmit} className="space-y-5">
+                  <LocationPicker value={location} onChange={setLocation} />
                   <div className="space-y-2"><Label>Crop Type</Label>
                     <Select value={formData.cropType} onValueChange={(v) => setFormData({ ...formData, cropType: v })}>
                       <SelectTrigger><SelectValue placeholder="Select crop" /></SelectTrigger>
-                      <SelectContent><SelectItem value="wheat">Wheat</SelectItem><SelectItem value="rice">Rice</SelectItem><SelectItem value="corn">Corn</SelectItem><SelectItem value="cotton">Cotton</SelectItem></SelectContent>
+                      <SelectContent>
+                        {cropOptions.map((c) => (
+                          <SelectItem key={c} value={c}>
+                            {c}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
                     </Select>
+                    {formData.cropType === "Others" && (
+                      <Input
+                        placeholder="Enter custom crop name"
+                        value={formData.customCropType}
+                        onChange={(e) => setFormData({ ...formData, customCropType: e.target.value })}
+                        required
+                      />
+                    )}
                   </div>
                   <div className="space-y-2"><Label>Field Size (hectares)</Label><Input type="number" placeholder="e.g., 5" value={formData.fieldSize} onChange={(e) => setFormData({ ...formData, fieldSize: e.target.value })} /></div>
                   <div className="space-y-2"><Label>Soil Type</Label>

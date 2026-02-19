@@ -6,6 +6,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Camera, Upload, AlertTriangle, CheckCircle, Leaf, Bug, Pill, Lightbulb, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiPost } from "@/lib/api";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { CROP_OPTIONS_WITH_OTHERS } from "@/constants/crops";
+
+const cropOptions = CROP_OPTIONS_WITH_OTHERS;
 
 const DiseaseDetection = () => {
   const { toast } = useToast();
@@ -13,6 +19,10 @@ const DiseaseDetection = () => {
   const [selectedImage, setSelectedImage] = useState(null);
   const [result, setResult] = useState(null);
   const fileInputRef = useRef(null);
+  const [formData, setFormData] = useState({
+    cropType: "",
+    customCropType: "",
+  });
 
   const handleImageSelect = (e) => {
     const file = e.target.files && e.target.files[0];
@@ -28,11 +38,53 @@ const DiseaseDetection = () => {
 
   const handleAnalyze = async () => {
     if (!selectedImage) return;
+
+    const cropNameToUse =
+      formData.cropType === "Others" ? formData.customCropType : formData.cropType;
+    if (!cropNameToUse || cropNameToUse.trim() === "") {
+      toast({
+        title: "Crop Required",
+        description: "Please select or enter a crop to analyze disease for.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setIsLoading(true);
     try {
-      const data = await apiPost("/api/ai/disease-detect", { imageBase64: selectedImage });
+      const data = await apiPost("/api/ai/disease-detect", {
+        imageBase64: selectedImage,
+        cropType: cropNameToUse,
+      });
       setResult(data);
       toast({ title: "Analysis Complete!", description: "Disease detected and treatment recommendations ready." });
+
+      // Auto-save summary
+      try {
+        const summaryContent = `Crop: ${cropNameToUse}\n\nDisease: ${
+          data.disease
+        }\nSeverity: ${data.severity}\nConfidence: ${data.confidence}%\n\nCause:\n${
+          data.cause
+        }\n\nPrevention:\n${data.prevention
+          .map((item) => `- ${item}`)
+          .join("\n")}\n\nTreatment:\n${data.treatment
+          .map((item) => `- ${item}`)
+          .join("\n")}`;
+
+        await apiPost("/api/summary", {
+          featureType: "Disease Detection",
+          title: `Disease Detection - ${cropNameToUse}`,
+          content: summaryContent,
+          metadata: {
+            cropType: cropNameToUse,
+            disease: data.disease,
+            severity: data.severity,
+            confidence: data.confidence,
+          },
+        });
+      } catch (summaryErr) {
+        console.error("Failed to save disease detection summary", summaryErr);
+      }
     } catch (err) {
       toast({ title: "Error", description: err?.message || "Failed to analyze image", variant: "destructive" });
     }
@@ -56,9 +108,43 @@ const DiseaseDetection = () => {
           <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5 }}>
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2"><Camera className="w-5 h-5 text-primary" /> Upload Leaf Image</CardTitle>
+                <CardTitle className="flex items-center gap-2">
+                  <Camera className="w-5 h-5 text-primary" /> Upload Leaf Image
+                </CardTitle>
               </CardHeader>
               <CardContent>
+                <div className="space-y-4 mb-4">
+                  <div className="space-y-2">
+                    <Label>Crop Type</Label>
+                    <Select
+                      value={formData.cropType}
+                      onValueChange={(v) =>
+                        setFormData({ ...formData, cropType: v, customCropType: "" })
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select crop" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {cropOptions.map((c) => (
+                          <SelectItem key={c} value={c}>
+                            {c}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {formData.cropType === "Others" && (
+                      <Input
+                        placeholder="Enter custom crop name"
+                        value={formData.customCropType}
+                        onChange={(e) =>
+                          setFormData({ ...formData, customCropType: e.target.value })
+                        }
+                        required
+                      />
+                    )}
+                  </div>
+                </div>
                 <input type="file" ref={fileInputRef} onChange={handleImageSelect} accept="image/*" className="hidden" />
                 {!selectedImage ? (
                   <div onClick={() => fileInputRef.current?.click()} className="border-2 border-dashed border-border rounded-xl p-12 text-center cursor-pointer hover:border-primary/50 hover:bg-primary/5 transition-all">

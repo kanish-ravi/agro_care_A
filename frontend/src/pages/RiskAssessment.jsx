@@ -6,23 +6,51 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Shield, Cloud, Thermometer, Droplet, Wind, AlertTriangle, CheckCircle, MapPin, Calendar, Sparkles } from "lucide-react";
+import { Shield, Cloud, Thermometer, Droplet, Wind, AlertTriangle, CheckCircle, Calendar, Sparkles } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiPost } from "@/lib/api";
+import LocationPicker from "@/components/LocationPicker";
+import { useAuth } from "@/contexts/AuthContext";
+import { CROP_OPTIONS_WITH_OTHERS } from "@/constants/crops";
 
-const cropTypes = ["Wheat", "Rice", "Corn", "Cotton", "Sugarcane", "Soybean", "Potato"];
+const cropTypes = CROP_OPTIONS_WITH_OTHERS;
 
 const RiskAssessment = () => {
   const { toast } = useToast();
+  const { user } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState(null);
-  const [formData, setFormData] = useState({ cropType: "", sowingDate: "", location: "" });
+  const [location, setLocation] = useState(user?.location || null);
+  const [formData, setFormData] = useState({
+    cropType: "",
+    customCropType: "",
+    sowingDate: "",
+  });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const cropNameToUse = formData.cropType === "Others" ? formData.customCropType : formData.cropType;
+    if (!cropNameToUse || cropNameToUse.trim() === "") {
+      toast({ title: "Error", description: "Please select or enter a crop type", variant: "destructive" });
+      return;
+    }
+
+    if (!location || !location.lat || !location.lon) {
+      toast({ title: "Location Required", description: "Please select or enter your location", variant: "destructive" });
+      return;
+    }
+
     setIsLoading(true);
     try {
-      const data = await apiPost("/api/ai/crop-advisor", { type: "risk-assessment", data: formData });
+      const payload = {
+        ...formData,
+        cropType: cropNameToUse,
+        locationName: location.name,
+        lat: location.lat,
+        lon: location.lon,
+      };
+
+      const data = await apiPost("/api/ai/crop-advisor", { type: "risk-assessment", data: payload });
       setResult(data);
       toast({ title: "Risk Assessment Complete!", description: "Weather-based risk analysis ready." });
       
@@ -32,12 +60,12 @@ const RiskAssessment = () => {
         
         await apiPost("/api/summary", {
           featureType: "Crop Risk Assessment",
-          title: `Risk Assessment - ${formData.cropType || 'Crop'}`,
+          title: `Risk Assessment - ${cropNameToUse}`,
           content: summaryContent,
           metadata: {
-            cropType: formData.cropType,
+            cropType: cropNameToUse,
             sowingDate: formData.sowingDate,
-            location: formData.location,
+            location: location?.name || "",
             riskLevel: data.level,
             riskScore: data.score,
           },
@@ -68,25 +96,37 @@ const RiskAssessment = () => {
               <CardHeader><CardTitle className="flex items-center gap-2"><Shield className="w-5 h-5 text-primary" /> Enter Crop Details</CardTitle></CardHeader>
               <CardContent>
                 <form onSubmit={handleSubmit} className="space-y-5">
+                  <LocationPicker value={location} onChange={setLocation} />
+
                   <div className="space-y-2">
                     <Label>Crop Type</Label>
-                    <Select value={formData.cropType} onValueChange={(v) => setFormData({ ...formData, cropType: v })}>
+                    <Select
+                      value={formData.cropType}
+                      onValueChange={(v) => setFormData({ ...formData, cropType: v, customCropType: "" })}
+                    >
                       <SelectTrigger><SelectValue placeholder="Select crop type" /></SelectTrigger>
-                      <SelectContent>{cropTypes.map((c) => <SelectItem key={c} value={c.toLowerCase()}>{c}</SelectItem>)}</SelectContent>
+                      <SelectContent>
+                        {cropTypes.map((c) => (
+                          <SelectItem key={c} value={c}>
+                            {c}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
                     </Select>
+                    {formData.cropType === "Others" && (
+                      <Input
+                        placeholder="Enter custom crop name"
+                        value={formData.customCropType}
+                        onChange={(e) => setFormData({ ...formData, customCropType: e.target.value })}
+                        required
+                      />
+                    )}
                   </div>
                   <div className="space-y-2">
                     <Label>Sowing Date</Label>
                     <div className="relative">
                       <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                       <Input type="date" className="pl-10" value={formData.sowingDate} onChange={(e) => setFormData({ ...formData, sowingDate: e.target.value })} />
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Location</Label>
-                    <div className="relative">
-                      <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                      <Input placeholder="Enter farm location" className="pl-10" value={formData.location} onChange={(e) => setFormData({ ...formData, location: e.target.value })} />
                     </div>
                   </div>
                   <Button type="submit" className="w-full bg-primary hover:bg-primary/90" disabled={isLoading}>

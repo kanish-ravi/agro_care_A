@@ -10,23 +10,69 @@ import { Progress } from "@/components/ui/progress";
 import { TrendingUp, BarChart3, AlertTriangle, Sparkles, ArrowUpRight, ArrowDownRight } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiPost } from "@/lib/api";
+import { useAuth } from "@/contexts/AuthContext";
+import LocationPicker from "@/components/LocationPicker";
+import { CROP_OPTIONS_WITH_OTHERS } from "@/constants/crops";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
 
-const cropTypes = ["Wheat", "Rice", "Corn", "Cotton", "Sugarcane", "Soybean"];
+const cropTypes = CROP_OPTIONS_WITH_OTHERS;
 
 const YieldPrediction = () => {
   const { toast } = useToast();
+  const { user } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState(null);
-  const [formData, setFormData] = useState({ cropType: "", fieldSize: "", sowingDate: "", currentStage: "" });
+  const [location, setLocation] = useState(user?.location || null);
+  const [formData, setFormData] = useState({
+    cropType: "",
+    customCropType: "",
+    fieldSize: "",
+    sowingDate: "",
+    currentStage: "",
+  });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const cropNameToUse = formData.cropType === "Others" ? formData.customCropType : formData.cropType;
+    if (!cropNameToUse || cropNameToUse.trim() === "") {
+      toast({ title: "Error", description: "Please select or enter a crop type", variant: "destructive" });
+      return;
+    }
+
     setIsLoading(true);
     try {
-      const data = await apiPost("/api/ai/crop-advisor", { type: "yield-prediction", data: formData });
+      const payload = {
+        ...formData,
+        cropType: cropNameToUse,
+        location: location?.name || "",
+      };
+      const data = await apiPost("/api/ai/crop-advisor", { type: "yield-prediction", data: payload });
       setResult(data);
       toast({ title: "Prediction Complete!", description: "Yield prediction and loss analysis ready." });
+
+      // Auto-save summary
+      try {
+        const summaryContent = `Crop: ${cropNameToUse}\nField Size: ${formData.fieldSize} hectares\nLocation: ${
+          location?.name || "Not specified"
+        }\n\nExpected Yield: ${data.expectedYield} ${data.yieldUnit}\nLoss Percentage: ${
+          data.lossPercentage
+        }%\n\nLoss Factors:\n${data.lossReasons.map((r) => `- ${r.factor}: ${r.impact}%`).join("\n")}`;
+
+        await apiPost("/api/summary", {
+          featureType: "Yield Prediction",
+          title: `Yield Prediction - ${cropNameToUse}`,
+          content: summaryContent,
+          metadata: {
+            cropType: cropNameToUse,
+            fieldSize: formData.fieldSize,
+            location: location?.name || "",
+            expectedYield: data.expectedYield,
+            yieldUnit: data.yieldUnit,
+          },
+        });
+      } catch (summaryErr) {
+        console.error("Failed to save yield prediction summary", summaryErr);
+      }
     } catch (err) {
       toast({ title: "Error", description: err?.message || "Failed to predict yield", variant: "destructive" });
     }
@@ -43,11 +89,27 @@ const YieldPrediction = () => {
               <CardHeader><CardTitle className="flex items-center gap-2"><TrendingUp className="w-5 h-5 text-primary" /> Crop Information</CardTitle></CardHeader>
               <CardContent>
                 <form onSubmit={handleSubmit} className="space-y-5">
+                  <LocationPicker value={location} onChange={setLocation} />
+
                   <div className="space-y-2"><Label>Crop Type</Label>
                     <Select value={formData.cropType} onValueChange={(v) => setFormData({ ...formData, cropType: v })}>
                       <SelectTrigger><SelectValue placeholder="Select crop type" /></SelectTrigger>
-                      <SelectContent>{cropTypes.map((c) => <SelectItem key={c} value={c.toLowerCase()}>{c}</SelectItem>)}</SelectContent>
+                      <SelectContent>
+                        {cropTypes.map((c) => (
+                          <SelectItem key={c} value={c}>
+                            {c}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
                     </Select>
+                    {formData.cropType === "Others" && (
+                      <Input
+                        placeholder="Enter custom crop name"
+                        value={formData.customCropType}
+                        onChange={(e) => setFormData({ ...formData, customCropType: e.target.value })}
+                        required
+                      />
+                    )}
                   </div>
                   <div className="space-y-2"><Label>Field Size (hectares)</Label><Input type="number" placeholder="e.g., 5" value={formData.fieldSize} onChange={(e) => setFormData({ ...formData, fieldSize: e.target.value })} /></div>
                   <div className="space-y-2"><Label>Sowing Date</Label><Input type="date" value={formData.sowingDate} onChange={(e) => setFormData({ ...formData, sowingDate: e.target.value })} /></div>

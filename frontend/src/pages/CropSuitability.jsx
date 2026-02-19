@@ -4,7 +4,11 @@ import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Sprout, Leaf, Droplets, CheckCircle, Sparkles, ExternalLink } from "lucide-react";
@@ -12,9 +16,11 @@ import { useToast } from "@/hooks/use-toast";
 import { apiPost } from "@/lib/api";
 import LocationPicker from "@/components/LocationPicker";
 import { useAuth } from "@/contexts/AuthContext";
+import { CROP_OPTIONS_WITH_OTHERS } from "@/constants/crops";
 
 const soilTypes = ["Sandy", "Loamy", "Clay", "Silt", "Peaty", "Chalky"];
 const seasons = ["Summer", "Winter", "Monsoon", "Spring", "Autumn"];
+const cropOptions = CROP_OPTIONS_WITH_OTHERS;
 
 const CropSuitability = () => {
   const { toast } = useToast();
@@ -25,10 +31,24 @@ const CropSuitability = () => {
   const [formData, setFormData] = useState({
     soilTexture: "",
     season: "",
+    cropType: "",
+    customCropType: "",
   });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const cropNameToUse =
+      formData.cropType === "Others" ? formData.customCropType : formData.cropType;
+
+    if (!cropNameToUse || cropNameToUse.trim() === "") {
+      toast({
+        title: "Crop Required",
+        description: "Please select or enter a crop type",
+        variant: "destructive",
+      });
+      return;
+    }
+
     if (!location || !location.lat || !location.lon) {
       toast({ title: "Location Required", description: "Please select or enter your location", variant: "destructive" });
       return;
@@ -42,9 +62,45 @@ const CropSuitability = () => {
         lon: location.lon,
         soilType: formData.soilTexture,
         season: formData.season,
+         preferredCrop: cropNameToUse,
       });
       setRecommendations(data?.recommendations || []);
       toast({ title: "Analysis Complete!", description: "AI has analyzed your farm conditions with real-time data." });
+
+      // Auto-save summary
+      try {
+        const topCrop = data?.recommendations?.[0];
+        const summaryContent = `Location: ${location.name}\nSoil Texture: ${
+          formData.soilTexture || "Not specified"
+        }\nSeason: ${formData.season || "Not specified"}\nPreferred Crop: ${
+          cropNameToUse || "Not specified"
+        }\n\nTop Recommendation: ${
+          topCrop?.name || "N/A"
+        }\nSuitability Score: ${topCrop?.score ?? "N/A"}\nExpected Yield: ${
+          topCrop?.expectedYield || "N/A"
+        }\nWater Requirement: ${
+          topCrop?.waterRequirement || "N/A"
+        }\n\nOther Recommended Crops:\n${
+          (data?.recommendations || [])
+            .slice(1)
+            .map((c) => `- ${c.name} (${c.score}%)`)
+            .join("\n") || "None"
+        }`;
+
+        await apiPost("/api/summary", {
+          featureType: "Crop Suitability",
+          title: `Crop Suitability - ${location.name}`,
+          content: summaryContent,
+          metadata: {
+            location: location.name,
+            soilTexture: formData.soilTexture,
+            season: formData.season,
+            preferredCrop: cropNameToUse,
+          },
+        });
+      } catch (summaryErr) {
+        console.error("Failed to save crop suitability summary", summaryErr);
+      }
     } catch (err) {
       toast({ title: "Error", description: err?.message || "Failed to get recommendations", variant: "destructive" });
     }
@@ -66,6 +122,37 @@ const CropSuitability = () => {
               <CardContent>
                 <form onSubmit={handleSubmit} className="space-y-5">
                   <LocationPicker value={location} onChange={setLocation} />
+
+                  <div className="space-y-2">
+                    <Label>Crop Type</Label>
+                    <Select
+                      value={formData.cropType}
+                      onValueChange={(v) =>
+                        setFormData({ ...formData, cropType: v, customCropType: "" })
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select crop" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {cropOptions.map((c) => (
+                          <SelectItem key={c} value={c}>
+                            {c}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {formData.cropType === "Others" && (
+                      <Input
+                        placeholder="Enter custom crop name"
+                        value={formData.customCropType}
+                        onChange={(e) =>
+                          setFormData({ ...formData, customCropType: e.target.value })
+                        }
+                        required
+                      />
+                    )}
+                  </div>
 
                   <div className="space-y-2">
                     <Label>Soil Texture (Optional)</Label>
