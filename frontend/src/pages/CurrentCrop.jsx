@@ -552,10 +552,10 @@ const CurrentCrop = () => {
 
                   {/* Visual lifecycle images directly below Crop Lifecycle */}
                   <div className="pt-3 border-t border-border">
-                    <p className="text-xs text-muted-foreground mb-2">
+                    <p className="text-xs text-muted-foreground mb-5">
                       Visual guide for each growth stage
                     </p>
-                    <div className="flex gap-4 overflow-x-auto pb-1">
+                    <div className="flex gap-6 overflow-x-auto pb-4">
                       {lifecycleStages.map((stage) => {
                         const isActive = currentLifecycleKey === stage.key;
                         return (
@@ -565,7 +565,7 @@ const CurrentCrop = () => {
                               isActive ? "border-primary shadow-green scale-[1.02]" : "border-border"
                             }`}
                           >
-                            <div className="h-20 w-full overflow-hidden">
+                            <div className="h-28 w-40 overflow-hidden">
                               <img
                                 src={stage.image}
                                 alt={stage.label}
