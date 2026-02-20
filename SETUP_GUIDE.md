@@ -141,3 +141,42 @@ npm run dev
    # In another terminal:
    cd frontend && npm run dev
    ```
+
+Image not visible in Current Crop section and Increase the height and width of the images and I need images in vertical 2 images shows then other images I will scroll to see.
+
+Once current crop added it will save permanently in database and store in Saved summary section as a new section of Crops then complete the cultivation the updated with profit & loss status should be saved in summary as a new section. Notification always shows 3 remove it. In the same once the current crop added in Alerts Section I want current weather report , market price and now, notification has some count. Day by day I want weather report , market price as Alert and If the next stage germination is near the date notify it before 2 stages of the stage.
+
+I need three languages tamil , hindi and default english. If I change I want all english words in tamil words
+
+Chatbot not properly response for different questions it gives same answer for every chat so make the chatbot response perfectly according to the user questions.
+👋 Hello! I'm AgroBot, your AI farming assistant. How can I help you today?
+
+Hii
+Thanks for your question! For best results, combine crop suitability, risk, and resource planning modules in AgroCare AI to plan your decisions.
+
+Which crop is suitable for summer seasons
+Thanks for your question! For best results, combine crop suitability, risk, and resource planning modules in AgroCare AI to plan your decisions.
+
+Failed to load resource: the server responded with a status of 404 (Not Found)Understand this error
+:8080/api/current-crop/stage:1  Failed to load resource: the server responded with a status of 404 (Not Found)Understand this error
+:8080/api/current-crop/stage:1  Failed to load resource: the server responded with a status of 404 (Not Found)Understand this error
+disease-detect:1  Failed to load resource: the server responded with a status of 413 (Payload Too Large)Understand this error
+api.js:26  POST http://localhost:8080/api/ai/disease-detect 413 (Payload Too Large)
+apiPost @ api.js:26
+handleAnalyze @ DiseaseDetection.jsx:55
+callCallback2 @ chunk-T2SWDQEL.js?v=72d371c1:3674
+invokeGuardedCallbackDev @ chunk-T2SWDQEL.js?v=72d371c1:3699
+invokeGuardedCallback @ chunk-T2SWDQEL.js?v=72d371c1:3733
+invokeGuardedCallbackAndCatchFirstError @ chunk-T2SWDQEL.js?v=72d371c1:3736
+executeDispatch @ chunk-T2SWDQEL.js?v=72d371c1:7014
+processDispatchQueueItemsInOrder @ chunk-T2SWDQEL.js?v=72d371c1:7034
+processDispatchQueue @ chunk-T2SWDQEL.js?v=72d371c1:7043
+dispatchEventsForPlugins @ chunk-T2SWDQEL.js?v=72d371c1:7051
+(anonymous) @ chunk-T2SWDQEL.js?v=72d371c1:7174
+batchedUpdates$1 @ chunk-T2SWDQEL.js?v=72d371c1:18913
+batchedUpdates @ chunk-T2SWDQEL.js?v=72d371c1:3579
+dispatchEventForPluginEventSystem @ chunk-T2SWDQEL.js?v=72d371c1:7173
+dispatchEventWithEnableCapturePhaseSelectiveHydrationWithoutDiscreteEventReplay @ chunk-T2SWDQEL.js?v=72d371c1:5478
+dispatchEvent @ chunk-T2SWDQEL.js?v=72d371c1:5472
+dispatchDiscreteEvent @ chunk-T2SWDQEL.js?v=72d371c1:5449Understand this error
+api.js:26  POST http://localhost:8080/api/ai/disease-detect 413 (Payload Too Large)

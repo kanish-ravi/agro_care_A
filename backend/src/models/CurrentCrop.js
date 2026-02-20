@@ -28,8 +28,8 @@ const currentCropSchema = new mongoose.Schema(
         notes: String,
       },
     ],
-    finalYield: { type: Number, default: 0 }, // in quintals
-    marketPrice: { type: Number, default: 0 }, // per quintal
+    finalYield: { type: Number, default: 0 }, // in quantity
+    marketPrice: { type: Number, default: 0 }, // per quantity
     totalRevenue: { type: Number, default: 0 },
     profit: { type: Number, default: 0 },
     isCompleted: { type: Boolean, default: false },

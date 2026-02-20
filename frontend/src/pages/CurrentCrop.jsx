@@ -694,13 +694,13 @@ const CurrentCrop = () => {
                     <div>
                       <p className="text-xs/relaxed opacity-80">Final Yield</p>
                       <p className="text-lg font-semibold">
-                        {currentCrop.finalYield} quintals
+                        {currentCrop.finalYield} quantity
                       </p>
                     </div>
                     <div>
                       <p className="text-xs/relaxed opacity-80">Market Price</p>
                       <p className="text-lg font-semibold">
-                        ₹{currentCrop.marketPrice}/quintal
+                        ₹{currentCrop.marketPrice}/quantity
                       </p>
                     </div>
                   </div>
@@ -760,7 +760,7 @@ const CurrentCrop = () => {
                     <form onSubmit={handleCompleteSubmit} className="space-y-4">
                       <div className="grid grid-cols-1 gap-3">
                         <div className="space-y-1.5">
-                          <Label>Final Yield (quintals)</Label>
+                          <Label>Final Yield (quantity)</Label>
                           <Input
                             type="number"
                             step="0.1"
@@ -773,7 +773,7 @@ const CurrentCrop = () => {
                           />
                         </div>
                         <div className="space-y-1.5">
-                          <Label>Market Price per quintal (₹)</Label>
+                          <Label>Market Price per quantity (₹)</Label>
                           <Input
                             type="number"
                             step="0.1"
