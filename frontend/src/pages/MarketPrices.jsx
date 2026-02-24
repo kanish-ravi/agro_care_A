@@ -27,7 +27,7 @@ const mockPrices = [
   {
     name: "Wheat",
     price: 2450,
-    unit: "₹/quintal",
+    unit: "₹/quantity",
     change: 3.2,
     trend: "up",
     priceHistory: [
@@ -47,7 +47,7 @@ const mockPrices = [
   {
     name: "Rice",
     price: 3200,
-    unit: "₹/quintal",
+    unit: "₹/quantity",
     change: -1.5,
     trend: "down",
     priceHistory: [
@@ -67,7 +67,7 @@ const mockPrices = [
   {
     name: "Corn",
     price: 1850,
-    unit: "₹/quintal",
+    unit: "₹/quantity",
     change: 2.8,
     trend: "up",
     priceHistory: [
@@ -87,7 +87,7 @@ const mockPrices = [
   {
     name: "Cotton",
     price: 6500,
-    unit: "₹/quintal",
+    unit: "₹/quantity",
     change: 4.5,
     trend: "up",
     priceHistory: [
@@ -107,7 +107,7 @@ const mockPrices = [
   {
     name: "Sugarcane",
     price: 350,
-    unit: "₹/quintal",
+    unit: "₹/quantity",
     change: 0.5,
     trend: "up",
     priceHistory: [
@@ -127,7 +127,7 @@ const mockPrices = [
   {
     name: "Soybean",
     price: 4800,
-    unit: "₹/quintal",
+    unit: "₹/quantity",
     change: -2.1,
     trend: "down",
     priceHistory: [
@@ -207,7 +207,7 @@ const mockPrices = [
                              ₹{crop.price.toLocaleString()}
                            </p>
                            <p className="text-xs text-muted-foreground">
-                             per quintal
+                            per quantity
                            </p>
                          </div>
                          <div
@@ -329,7 +329,7 @@ const mockPrices = [
                      <p className="text-sm text-muted-foreground mb-1">
                        Expected Yield
                      </p>
-                     <p className="text-2xl font-bold text-foreground">42 quintals</p>
+                    <p className="text-2xl font-bold text-foreground">42 quantities</p>
                    </div>
                    <div className="p-4 rounded-xl bg-secondary/50">
                      <p className="text-sm text-muted-foreground mb-1">

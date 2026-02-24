@@ -51,6 +51,10 @@ if (!MONGO_URI) {
   process.exit(1);
 }
 
+if (!process.env.JWT_SECRET) {
+  console.warn("Missing JWT_SECRET in .env — auth tokens will be invalid. Copy backend/.env.example to .env and set JWT_SECRET.");
+}
+
 function tryListen(port) {
   return new Promise((resolve, reject) => {
     const server = app.listen(port);

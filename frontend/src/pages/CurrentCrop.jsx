@@ -26,45 +26,46 @@ import { apiPost, apiGet } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { CROP_OPTIONS_WITH_OTHERS } from "@/constants/crops";
+import LocationPicker from "@/components/LocationPicker";
 
 const cropOptions = CROP_OPTIONS_WITH_OTHERS;
 
-// Simple lifecycle stage visuals sourced from open agriculture image resources
+// Simple lifecycle stage visuals using reliable CDN images
 const lifecycleStages = [
   {
     key: "seeding",
     label: "Seed Selection",
     description: "Choosing high–quality, disease‑free seeds.",
     image:
-      "https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Soybean_seeds.jpg/640px-Soybean_seeds.jpg",
+      "https://images.pexels.com/photos/1198507/pexels-photo-1198507.jpeg?auto=compress&cs=tinysrgb&w=1200",
   },
   {
     key: "germination",
     label: "Germination",
     description: "Seeds sprout and emerge from the soil.",
     image:
-      "https://upload.wikimedia.org/wikipedia/commons/thumb/2/26/Seed_germination.jpg/640px-Seed_germination.jpg",
+      "https://images.pexels.com/photos/4012134/pexels-photo-4012134.jpeg?auto=compress&cs=tinysrgb&w=1200",
   },
   {
     key: "vegetative",
     label: "Vegetative",
     description: "Leaves and stems grow rapidly.",
     image:
-      "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Maize_field_belgium_Luc_Viatour.jpg/640px-Maize_field_belgium_Luc_Viatour.jpg",
+      "https://images.pexels.com/photos/175389/pexels-photo-175389.jpeg?auto=compress&cs=tinysrgb&w=1200",
   },
   {
     key: "flowering",
     label: "Flowering",
     description: "Plants bloom and form reproductive organs.",
     image:
-      "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7a/Wheat_ears.jpg/640px-Wheat_ears.jpg",
+      "https://images.pexels.com/photos/7128768/pexels-photo-7128768.jpeg?auto=compress&cs=tinysrgb&w=1200",
   },
   {
     key: "harvest",
     label: "Harvesting",
     description: "Mature crop is harvested from the field.",
     image:
-      "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/Combine_harvesting_wheat.jpg/640px-Combine_harvesting_wheat.jpg",
+      "https://images.pexels.com/photos/2801939/pexels-photo-2801939.jpeg?auto=compress&cs=tinysrgb&w=1200",
   },
 ];
 
@@ -157,14 +158,20 @@ const CurrentCrop = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
+  const [pageLoading, setPageLoading] = useState(true);
+  const [currentCrops, setCurrentCrops] = useState([]);
+  const [selectedCropId, setSelectedCropId] = useState(null);
   const [currentCrop, setCurrentCrop] = useState(null);
   const [todayGuidance, setTodayGuidance] = useState(null);
   const [weatherForecast, setWeatherForecast] = useState(null);
+  const [notifications, setNotifications] = useState([]);
   const [showStartForm, setShowStartForm] = useState(false);
   const [formData, setFormData] = useState({
     cropName: "",
     customCropName: "",
     fieldSize: "",
+    landName: "",
+    location: null,
     startDate: new Date().toISOString().split("T")[0],
     expectedHarvestDate: "",
   });
@@ -176,43 +183,75 @@ const CurrentCrop = () => {
   });
 
   useEffect(() => {
-    loadCurrentCrop();
+    initLoad();
   }, []);
+
+  const initLoad = async () => {
+    setPageLoading(true);
+    try {
+      await loadCurrentCrop();
+    } finally {
+      setPageLoading(false);
+    }
+  };
 
   const loadCurrentCrop = async () => {
     try {
       const data = await apiGet("/api/current-crop");
-      if (data.currentCrop) {
-        setCurrentCrop(data.currentCrop);
-        loadTodayGuidance();
+      const crops = data.currentCrops || (data.currentCrop ? [data.currentCrop] : []);
+      setCurrentCrops(crops);
+
+      const preferred =
+        (selectedCropId && crops.find((c) => c._id === selectedCropId)) || data.currentCrop || crops[0] || null;
+      setCurrentCrop(preferred);
+      setSelectedCropId(preferred?._id || null);
+
+      if (preferred?._id) {
+        await loadTodayGuidance(preferred._id, preferred);
+      } else {
+        setTodayGuidance(null);
       }
+
+      await Promise.all([loadWeatherForecast(), loadNotifications()]);
     } catch (e) {
       console.error("Load crop error", e);
     }
   };
 
-  const loadTodayGuidance = async () => {
+  const loadNotifications = async () => {
     try {
-      const data = await apiGet("/api/current-crop/today");
+      const data = await apiGet("/api/notifications");
+      setNotifications(data.notifications || []);
+    } catch (e) {
+      console.error("Load notifications error", e);
+    }
+  };
+
+  const loadTodayGuidance = async (cropId, cropSnapshot) => {
+    try {
+      const data = await apiGet(`/api/current-crop/today?cropId=${encodeURIComponent(cropId)}`);
       setTodayGuidance(data);
-      // Load weather forecast
-      loadWeatherForecast();
       
-      // Auto-save summary for Current Crop daily guidance
-      if (currentCrop && data) {
+      // Auto-save summary for Current Crop daily guidance (one per crop)
+      const cropForSummary = cropSnapshot || currentCrop;
+      if (cropForSummary && data) {
         try {
-          const summaryContent = `Crop: ${currentCrop.cropName}\nField Size: ${currentCrop.fieldSize} acres\nCurrent Stage: ${data.currentStage}\nDays Since Start: ${data.daysSinceStart || 0}\n\nWeather Conditions:\n- Temperature: ${data.weather?.temperature?.toFixed(1)}°C\n- Humidity: ${data.weather?.humidity}%\n- Rainfall: ${data.weather?.rainfall?.toFixed(1)}mm\n- Wind Speed: ${data.weather?.windSpeed?.toFixed(1)} km/h\n\nWater Required: ${data.waterRequired} liters\n\nRecommendations:\n${data.recommendations?.map(r => `- ${r}`).join('\n') || 'None'}\n\n${data.pestControl ? `Pest Control: ${data.pestControl}` : ''}`;
-          
+          const summaryContent = `Crop: ${cropForSummary.cropName}\nField Size: ${cropForSummary.fieldSize} acres\nCurrent Stage: ${data.currentStage}\nDays Since Start: ${data.daysSinceStart || 0}\n\nWeather Conditions:\n- Temperature: ${data.weather?.temperature?.toFixed(1)}°C\n- Humidity: ${data.weather?.humidity}%\n- Rainfall: ${data.weather?.rainfall?.toFixed(1)}mm\n- Wind Speed: ${data.weather?.windSpeed?.toFixed(1)} km/h\n\nWater Required: ${data.waterRequired} liters\n\nRecommendations:\n${data.recommendations?.map(r => `- ${r}`).join('\n') || 'None'}\n\n${data.pestControl ? `Pest Control: ${data.pestControl}` : ''}`;
+          const upsertKey = `current-crop-${cropId}`;
+
           await apiPost("/api/summary", {
             featureType: "Current Crop",
-            title: `Daily Guidance - ${currentCrop.cropName} (${new Date().toLocaleDateString()})`,
+            title: `Daily Guidance - ${cropForSummary.cropName} (${new Date().toLocaleDateString()})`,
             content: summaryContent,
             metadata: {
-              cropName: currentCrop.cropName,
-              fieldSize: currentCrop.fieldSize,
+              upsertKey,
+              cropId,
+              cropName: cropForSummary.cropName,
+              fieldSize: cropForSummary.fieldSize,
               currentStage: data.currentStage,
               daysSinceStart: data.daysSinceStart,
             },
+            upsertKey,
           });
         } catch (summaryErr) {
           console.error("Failed to save summary", summaryErr);
@@ -243,10 +282,14 @@ const CurrentCrop = () => {
         return;
       }
       const data = await apiPost("/api/current-crop/start", { ...formData, cropName: cropNameToUse });
-      setCurrentCrop(data.currentCrop);
       setShowStartForm(false);
       toast({ title: "Cultivation Started!", description: `Started tracking ${cropNameToUse}` });
-      loadTodayGuidance();
+      await loadCurrentCrop();
+      if (data?.currentCrop?._id) {
+        setSelectedCropId(data.currentCrop._id);
+        setCurrentCrop(data.currentCrop);
+        await loadTodayGuidance(data.currentCrop._id, data.currentCrop);
+      }
     } catch (e) {
       toast({ title: "Error", description: e?.message || "Failed to start cultivation", variant: "destructive" });
     }
@@ -255,8 +298,8 @@ const CurrentCrop = () => {
 
   const handleUpdateStage = async (stage) => {
     try {
-      await apiPost("/api/current-crop/stage", { stage });
-      loadCurrentCrop();
+      await apiPost("/api/current-crop/stage", { stage, cropId: selectedCropId || currentCrop?._id });
+      await loadCurrentCrop();
       toast({ title: "Stage Updated", description: `Crop stage updated to ${stage}` });
     } catch (e) {
       toast({ title: "Error", description: "Failed to update stage", variant: "destructive" });
@@ -284,6 +327,7 @@ const CurrentCrop = () => {
         finalYield,
         marketPrice,
         totalInvestment,
+        cropId: selectedCropId || currentCrop?._id,
       });
       setCurrentCrop(data.currentCrop);
       setShowCompleteForm(false);
@@ -291,6 +335,7 @@ const CurrentCrop = () => {
         title: "Cultivation Completed!",
         description: "Scroll down to view Profit & Loss analysis.",
       });
+      await loadCurrentCrop();
     } catch (e) {
       toast({
         title: "Error",
@@ -341,6 +386,31 @@ const CurrentCrop = () => {
     );
   }
 
+  if (pageLoading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <DashboardHeader title="Current Crop" subtitle="Loading your crop details..." />
+        <div className="p-6 flex items-center justify-center">
+          <div className="w-full max-w-md rounded-2xl border bg-card p-6 shadow-sm">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                <Sprout className="w-5 h-5 text-primary" />
+              </div>
+              <div className="flex-1">
+                <p className="font-semibold">Preparing your dashboard</p>
+                <p className="text-sm text-muted-foreground">Fetching weather, lifecycle, and alerts…</p>
+              </div>
+              <div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
+            </div>
+            <div className="mt-5 h-2 w-full rounded-full bg-secondary overflow-hidden">
+              <div className="h-full w-1/2 bg-gradient-to-r from-emerald-500 to-green-700 animate-pulse" />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (showStartForm) {
     return (
       <div className="min-h-screen bg-background">
@@ -379,6 +449,21 @@ const CurrentCrop = () => {
                   />
                 </div>
                 <div className="space-y-2">
+                  <Label>Land / Location Name (Optional)</Label>
+                  <Input
+                    placeholder="e.g., North Field, Near River, Plot 2"
+                    value={formData.landName}
+                    onChange={(e) => setFormData({ ...formData, landName: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Crop Location (for crop-specific weather)</Label>
+                  <LocationPicker
+                    value={formData.location}
+                    onChange={(loc) => setFormData({ ...formData, location: loc })}
+                  />
+                </div>
+                <div className="space-y-2">
                   <Label>Start Date</Label>
                   <Input
                     type="date"
@@ -411,6 +496,77 @@ const CurrentCrop = () => {
     <div className="min-h-screen bg-background">
       <DashboardHeader title="Current Crop" subtitle={`Tracking: ${currentCrop.cropName}`} />
       <div className="p-4 lg:p-6">
+        {/* Multi-crop manager */}
+        {currentCrops.length > 0 && (
+          <Card className="mb-6">
+            <CardHeader>
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <CardTitle className="flex items-center gap-2">
+                  <Sprout className="w-5 h-5 text-primary" />
+                  My Active Crops
+                </CardTitle>
+                <Button onClick={() => setShowStartForm(true)} disabled={currentCrops.length >= 3}>
+                  Add Crop
+                </Button>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Manage up to 3 crops from different lands. Select a crop to view and update details.
+              </p>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                {currentCrops.map((c) => {
+                  const unreadForCrop = notifications.filter((n) => n.cropId === c._id && !n.read).length;
+                  const isSelected = (selectedCropId || currentCrop?._id) === c._id;
+                  const stageLabel = (c.currentStage || "seeding");
+                  return (
+                    <button
+                      key={c._id}
+                      onClick={async () => {
+                        setSelectedCropId(c._id);
+                        setCurrentCrop(c);
+                        await loadTodayGuidance(c._id, c);
+                      }}
+                      className={`text-left rounded-2xl border p-4 transition-colors ${
+                        isSelected ? "border-primary bg-primary/5" : "border-border hover:bg-secondary/40"
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="font-semibold truncate">{c.cropName}</p>
+                          <p className="text-xs text-muted-foreground truncate">
+                            {c.landName || c.location?.name || "Land not set"}
+                          </p>
+                        </div>
+                        {unreadForCrop > 0 && (
+                          <span className="shrink-0 px-2 py-0.5 text-[10px] font-medium bg-destructive text-destructive-foreground rounded-full">
+                            {unreadForCrop} alerts
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-3 grid grid-cols-2 gap-3 text-sm">
+                        <div className="rounded-xl bg-secondary/50 p-2">
+                          <p className="text-[10px] text-muted-foreground">Stage</p>
+                          <p className="font-medium capitalize">{stageLabel}</p>
+                        </div>
+                        <div className="rounded-xl bg-secondary/50 p-2">
+                          <p className="text-[10px] text-muted-foreground">Profit/Loss</p>
+                          <p className="font-medium">{typeof c.profit === "number" ? `₹${c.profit.toLocaleString()}` : "—"}</p>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+              {currentCrops.length >= 3 && (
+                <p className="mt-3 text-xs text-muted-foreground">
+                  You’ve reached the maximum (3) active crops. Complete a crop to add a new one.
+                </p>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Today's Guidance */}
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="lg:col-span-2 space-y-6">
@@ -552,43 +708,48 @@ const CurrentCrop = () => {
 
                   {/* Visual lifecycle images directly below Crop Lifecycle */}
                   <div className="pt-3 border-t border-border">
-                    <p className="text-xs text-muted-foreground mb-5">
+                    <p className="text-xs text-muted-foreground mb-2">
                       Visual guide for each growth stage
                     </p>
-                    <div className="flex gap-6 overflow-x-auto pb-4">
+                    <div className="flex gap-4 overflow-x-auto pb-2 pr-1 snap-x snap-mandatory">
                       {lifecycleStages.map((stage) => {
                         const isActive = currentLifecycleKey === stage.key;
                         return (
                           <div
                             key={stage.key}
-                            className={`min-w-[150px] rounded-xl border bg-card shadow-sm overflow-hidden flex-shrink-0 transition-transform ${
-                              isActive ? "border-primary shadow-green scale-[1.02]" : "border-border"
+                            className={`min-w-[260px] md:min-w-[320px] flex-shrink-0 snap-start rounded-xl border bg-card shadow-sm overflow-hidden transition-transform ${
+                              isActive ? "border-primary shadow-green scale-[1.01]" : "border-border"
                             }`}
                           >
-                            <div className="h-28 w-40 overflow-hidden">
+                            <div className="h-36 w-full overflow-hidden bg-secondary">
                               <img
                                 src={stage.image}
                                 alt={stage.label}
                                 className="h-full w-full object-cover"
                                 loading="lazy"
+                                onError={(e) => {
+                                  e.currentTarget.onerror = null;
+                                  e.currentTarget.src =
+                                    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='600'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' x2='1'%3E%3Cstop stop-color='%2316a34a'/%3E%3Cstop offset='1' stop-color='%23065f46'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1200' height='600' fill='url(%23g)'/%3E%3Ctext x='50%25' y='50%25' font-size='42' fill='white' text-anchor='middle' dominant-baseline='middle'%3EImage unavailable%3C/text%3E%3C/svg%3E";
+                                }}
                               />
                             </div>
-                            <div className="p-2 space-y-1">
+                            <div className="p-3 space-y-1.5">
                               <div className="flex items-center gap-2">
                                 <span
-                                  className={`h-1.5 w-1.5 rounded-full ${
+                                  className={`h-2 w-2 rounded-full ${
                                     isActive ? "bg-primary" : "bg-muted-foreground/40"
                                   }`}
                                 />
                                 <p
-                                  className={`text-xs font-semibold ${
+                                  className={`text-sm font-semibold ${
                                     isActive ? "text-primary" : "text-foreground"
                                   }`}
                                 >
                                   {stage.label}
                                 </p>
                               </div>
-                              <p className="text-[11px] text-muted-foreground leading-snug">
+                              <p className="text-xs text-muted-foreground leading-snug">
                                 {stage.description}
                               </p>
                             </div>

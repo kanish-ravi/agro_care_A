@@ -1,9 +1,18 @@
 // Use proxy in development, or explicit URL in production
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? "" : "http://localhost:5000");
 
+const STORAGE_KEY = "agrocare_user";
+
+function clearSession() {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+    window.dispatchEvent(new CustomEvent("agrocare:unauthorized"));
+  } catch {}
+}
+
 function getAuthHeaders() {
   try {
-    const stored = localStorage.getItem("agrocare_user");
+    const stored = localStorage.getItem(STORAGE_KEY);
     if (!stored) return {};
     const { token } = JSON.parse(stored);
     return token ? { Authorization: `Bearer ${token}` } : {};
@@ -36,6 +45,7 @@ export async function apiPost(path, body, options = {}) {
 
   const data = await parseJsonSafely(res);
   if (!res.ok) {
+    if (res.status === 401) clearSession();
     const msg = data?.message || data?.error || `Request failed (${res.status})`;
     const err = new Error(msg);
     err.status = res.status;
@@ -57,6 +67,7 @@ export async function apiGet(path, options = {}) {
 
   const data = await parseJsonSafely(res);
   if (!res.ok) {
+    if (res.status === 401) clearSession();
     const msg = data?.message || data?.error || `Request failed (${res.status})`;
     const err = new Error(msg);
     err.status = res.status;
@@ -78,6 +89,7 @@ export async function apiDelete(path, options = {}) {
 
   const data = await parseJsonSafely(res);
   if (!res.ok) {
+    if (res.status === 401) clearSession();
     const msg = data?.message || data?.error || `Request failed (${res.status})`;
     const err = new Error(msg);
     err.status = res.status;

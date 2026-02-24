@@ -2,21 +2,30 @@ import express from "express";
 import { authRequired } from "../middleware/auth.js";
 import CurrentCrop from "../models/CurrentCrop.js";
 import User from "../models/User.js";
+import Summary from "../models/Summary.js";
 import fetch from "node-fetch";
 
 const router = express.Router();
 
-// Get user's current crop
+function pickCropLocation(crop, user) {
+  const cropLoc = crop?.location;
+  if (cropLoc?.lat && cropLoc?.lon) return cropLoc;
+  return user?.location;
+}
+
+async function getActiveCrops(userId) {
+  return await CurrentCrop.find({ user: userId, isCompleted: false })
+    .sort({ createdAt: -1 })
+    .limit(3)
+    .populate("user", "username email location");
+}
+
+// Get user's current crop(s)
 router.get("/", authRequired, async (req, res) => {
   try {
-    const crop = await CurrentCrop.findOne({ user: req.user.id, isCompleted: false })
-      .populate("user", "username email location");
-    
-    if (!crop) {
-      return res.json({ currentCrop: null });
-    }
-
-    res.json({ currentCrop: crop });
+    const crops = await getActiveCrops(req.user.id);
+    const currentCrop = crops[0] || null;
+    res.json({ currentCrops: crops, currentCrop });
   } catch (e) {
     console.error("Get current crop error", e);
     res.status(500).json({ message: "Failed to get current crop" });
@@ -26,29 +35,67 @@ router.get("/", authRequired, async (req, res) => {
 // Start new cultivation
 router.post("/start", authRequired, async (req, res) => {
   try {
-    const { cropName, fieldSize, startDate, expectedHarvestDate } = req.body;
+    const { cropName, fieldSize, startDate, expectedHarvestDate, landName, location } = req.body;
     
     if (!cropName || !fieldSize || !startDate) {
       return res.status(400).json({ message: "Crop name, field size, and start date are required" });
     }
 
-    // Check if user already has an active crop
-    const existing = await CurrentCrop.findOne({ user: req.user.id, isCompleted: false });
-    if (existing) {
-      return res.status(400).json({ message: "You already have an active crop. Complete it first." });
+    const activeCount = await CurrentCrop.countDocuments({ user: req.user.id, isCompleted: false });
+    if (activeCount >= 3) {
+      return res.status(400).json({ message: "You can manage up to 3 active crops at a time." });
     }
 
     const crop = await CurrentCrop.create({
       user: req.user.id,
       cropName,
       fieldSize: parseFloat(fieldSize),
+      landName: landName || "",
+      location: {
+        name: location?.name || "",
+        city: location?.city || "",
+        state: location?.state || "",
+        country: location?.country || "",
+        lat: location?.lat ?? null,
+        lon: location?.lon ?? null,
+      },
       startDate: new Date(startDate),
       expectedHarvestDate: expectedHarvestDate ? new Date(expectedHarvestDate) : null,
       currentStage: "seeding",
     });
 
-    // Update user's currentCrop reference
+    // Update user's currentCrop reference to latest crop (for dashboard/profile)
     await User.findByIdAndUpdate(req.user.id, { currentCrop: crop._id });
+
+    // Save summary entry for crops list
+    try {
+      const user = await User.findById(req.user.id);
+      const cropLocationName =
+        crop?.location?.name ||
+        `${crop?.location?.city || ""} ${crop?.location?.state || ""}`.trim() ||
+        user?.location?.name ||
+        `${user?.location?.city || ""} ${user?.location?.state || ""}`.trim();
+
+      await Summary.create({
+        user: req.user.id,
+        featureType: "Crops",
+        title: `Current Crop - ${crop.cropName}`,
+        content: `Crop: ${crop.cropName}\nField Size: ${crop.fieldSize} acres\nStart Date: ${crop.startDate.toLocaleDateString()}\nLocation: ${
+          cropLocationName || "Not specified"
+        }\nLand: ${crop.landName || "Not specified"}\nCurrent Stage: ${crop.currentStage}`,
+        metadata: {
+          cropId: crop._id.toString(),
+          cropName: crop.cropName,
+          fieldSize: crop.fieldSize,
+          startDate: crop.startDate,
+          expectedHarvestDate: crop.expectedHarvestDate,
+          location: cropLocationName,
+          landName: crop.landName,
+        },
+      });
+    } catch (summaryErr) {
+      console.error("Failed to create crop summary", summaryErr);
+    }
 
     res.json({ currentCrop: crop });
   } catch (e) {
@@ -60,19 +107,23 @@ router.post("/start", authRequired, async (req, res) => {
 // Get today's guidance based on weather
 router.get("/today", authRequired, async (req, res) => {
   try {
-    const crop = await CurrentCrop.findOne({ user: req.user.id, isCompleted: false });
+    const { cropId } = req.query;
+    const crop = cropId
+      ? await CurrentCrop.findOne({ _id: cropId, user: req.user.id, isCompleted: false })
+      : await CurrentCrop.findOne({ user: req.user.id, isCompleted: false }).sort({ createdAt: -1 });
     if (!crop) {
       return res.status(404).json({ message: "No active crop found" });
     }
 
     const user = await User.findById(req.user.id);
-    if (!user || !user.location?.lat || !user.location?.lon) {
-      return res.status(400).json({ message: "User location not set" });
+    const loc = pickCropLocation(crop, user);
+    if (!loc || !loc?.lat || !loc?.lon) {
+      return res.status(400).json({ message: "Crop location not set" });
     }
 
     // Fetch weather from OpenWeatherMap
     const weatherApiKey = process.env.OPENWEATHER_API_KEY || "";
-    const weatherUrl = `https://api.openweathermap.org/data/2.5/weather?lat=${user.location.lat}&lon=${user.location.lon}&appid=${weatherApiKey}&units=metric`;
+    const weatherUrl = `https://api.openweathermap.org/data/2.5/weather?lat=${loc.lat}&lon=${loc.lon}&appid=${weatherApiKey}&units=metric`;
     
     let weatherData = null;
     try {
@@ -148,6 +199,7 @@ router.get("/today", authRequired, async (req, res) => {
     await crop.save();
 
     res.json({
+      cropId: crop._id.toString(),
       weather: {
         temperature: temp,
         humidity,
@@ -167,17 +219,18 @@ router.get("/today", authRequired, async (req, res) => {
   }
 });
 
-// Update crop stage
-router.patch("/stage", authRequired, async (req, res) => {
+async function updateStageHandler(req, res) {
   try {
-    const { stage } = req.body;
+    const { stage, cropId } = req.body;
     const validStages = ["seeding", "germination", "vegetative", "flowering", "harvest"];
     
     if (!validStages.includes(stage)) {
       return res.status(400).json({ message: "Invalid stage" });
     }
 
-    const crop = await CurrentCrop.findOne({ user: req.user.id, isCompleted: false });
+    const crop = cropId
+      ? await CurrentCrop.findOne({ _id: cropId, user: req.user.id, isCompleted: false })
+      : await CurrentCrop.findOne({ user: req.user.id, isCompleted: false }).sort({ createdAt: -1 });
     if (!crop) {
       return res.status(404).json({ message: "No active crop found" });
     }
@@ -190,14 +243,20 @@ router.patch("/stage", authRequired, async (req, res) => {
     console.error("Update stage error", e);
     res.status(500).json({ message: "Failed to update stage" });
   }
-});
+}
+
+// Update crop stage (supports PATCH and POST for compatibility)
+router.patch("/stage", authRequired, updateStageHandler);
+router.post("/stage", authRequired, updateStageHandler);
 
 // Complete cultivation and calculate profit/loss
 router.post("/complete", authRequired, async (req, res) => {
   try {
-    const { finalYield, marketPrice, totalInvestment } = req.body;
+    const { finalYield, marketPrice, totalInvestment, cropId } = req.body;
     
-    const crop = await CurrentCrop.findOne({ user: req.user.id, isCompleted: false });
+    const crop = cropId
+      ? await CurrentCrop.findOne({ _id: cropId, user: req.user.id, isCompleted: false })
+      : await CurrentCrop.findOne({ user: req.user.id, isCompleted: false }).sort({ createdAt: -1 });
     if (!crop) {
       return res.status(404).json({ message: "No active crop found" });
     }
@@ -212,8 +271,45 @@ router.post("/complete", authRequired, async (req, res) => {
 
     await crop.save();
 
-    // Clear user's currentCrop reference
-    await User.findByIdAndUpdate(req.user.id, { currentCrop: null });
+    // If the completed crop is the user's currentCrop, point to latest remaining active crop (or null)
+    const remaining = await CurrentCrop.find({ user: req.user.id, isCompleted: false })
+      .sort({ createdAt: -1 })
+      .limit(1);
+    const nextCropId = remaining[0]?._id || null;
+    await User.findByIdAndUpdate(req.user.id, { currentCrop: nextCropId });
+
+    // Update or create a single Current Crop summary with Profit & Loss details
+    try {
+      const upsertKey = `current-crop-${crop._id.toString()}`;
+      const baseContent = `Crop: ${crop.cropName}\nField Size: ${crop.fieldSize} acres\nStart Date: ${crop.startDate.toLocaleDateString()}\nCurrent Stage: ${crop.currentStage}\n\nFinal Yield: ${
+        crop.finalYield
+      } quantities\nMarket Price: ₹${crop.marketPrice}/quantity\nTotal Revenue: ₹${crop.totalRevenue.toLocaleString()}\nTotal Investment: ₹${crop.totalInvestment.toLocaleString()}\n\nNet Profit/Loss: ₹${crop.profit.toLocaleString()}`;
+
+      await Summary.findOneAndUpdate(
+        { user: req.user.id, featureType: "Current Crop", "metadata.upsertKey": upsertKey },
+        {
+          user: req.user.id,
+          featureType: "Current Crop",
+          title: `Current Crop Summary - ${crop.cropName}`,
+          content: baseContent,
+          metadata: {
+            upsertKey,
+            cropId: crop._id.toString(),
+            cropName: crop.cropName,
+            fieldSize: crop.fieldSize,
+            finalYield: crop.finalYield,
+            marketPrice: crop.marketPrice,
+            totalRevenue: crop.totalRevenue,
+            totalInvestment: crop.totalInvestment,
+            profit: crop.profit,
+            isCompleted: true,
+          },
+        },
+        { upsert: true, new: true, setDefaultsOnInsert: true },
+      );
+    } catch (summaryErr) {
+      console.error("Failed to update profit & loss summary", summaryErr);
+    }
 
     res.json({ currentCrop: crop });
   } catch (e) {

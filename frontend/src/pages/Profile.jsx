@@ -5,14 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { User, Mail, MapPin, Sprout } from "lucide-react";
+import { User, Mail, MapPin, Sprout, Leaf } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { apiGet, apiPost } from "@/lib/api";
 import LocationPicker from "@/components/LocationPicker";
 
 const Profile = () => {
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [currentCrop, setCurrentCrop] = useState(null);
@@ -41,8 +41,7 @@ const Profile = () => {
 
     setIsLoading(true);
     try {
-      // Update location via profile update endpoint (you may need to create this)
-      await apiPost("/api/profile/update-location", {
+      const data = await apiPost("/api/profile/update-location", {
         locationName: location.name,
         city: location.city,
         state: location.state,
@@ -50,6 +49,9 @@ const Profile = () => {
         lat: location.lat,
         lon: location.lon,
       });
+      if (data?.user?.location) {
+        updateUser({ location: data.user.location });
+      }
       toast({ title: "Location Updated", description: "Your location has been updated successfully." });
     } catch (e) {
       toast({ title: "Error", description: e?.message || "Failed to update location", variant: "destructive" });
@@ -119,15 +121,53 @@ const Profile = () => {
           </CardHeader>
           <CardContent>
             {currentCrop ? (
-              <div className="space-y-2">
-                <p><strong>Crop:</strong> {currentCrop.cropName}</p>
-                <p><strong>Field Size:</strong> {currentCrop.fieldSize} acres</p>
-                <p><strong>Stage:</strong> <span className="capitalize">{currentCrop.currentStage}</span></p>
-                <p><strong>Started:</strong> {new Date(currentCrop.startDate).toLocaleDateString()}</p>
-                <p><strong>Status:</strong> {currentCrop.isCompleted ? "Completed" : "Active"}</p>
+              <div className="flex items-center gap-4">
+                <div className="w-16 h-16 rounded-xl bg-primary/10 flex items-center justify-center">
+                  <Leaf className="w-8 h-8 text-primary" />
+                </div>
+                <div className="flex-1 space-y-1">
+                  <div className="flex items-center justify-between">
+                    <p className="text-base font-semibold">{currentCrop.cropName}</p>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+                        currentCrop.isCompleted
+                          ? "bg-emerald-100 text-emerald-800"
+                          : "bg-amber-100 text-amber-800"
+                      }`}
+                    >
+                      {currentCrop.isCompleted ? "Completed" : "Active"}
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Stage: <span className="capitalize">{currentCrop.currentStage}</span> •{" "}
+                    {currentCrop.fieldSize} acres
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Started on {new Date(currentCrop.startDate).toLocaleDateString()}
+                  </p>
+                  {typeof currentCrop.profit === "number" && (
+                    <p className="text-xs font-medium">
+                      Profit/Loss:{" "}
+                      <span
+                        className={
+                          currentCrop.profit > 0
+                            ? "text-emerald-600"
+                            : currentCrop.profit < 0
+                            ? "text-red-600"
+                            : "text-slate-600"
+                        }
+                      >
+                        {currentCrop.profit >= 0 ? "+" : "-"}₹
+                        {Math.abs(currentCrop.profit || 0).toLocaleString()}
+                      </span>
+                    </p>
+                  )}
+                </div>
               </div>
             ) : (
-              <p className="text-muted-foreground">No active crop. Start tracking a crop from the Current Crop page.</p>
+              <p className="text-muted-foreground">
+                No active crop. Start tracking a crop from the Current Crop page.
+              </p>
             )}
           </CardContent>
         </Card>

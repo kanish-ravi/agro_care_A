@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Bell, Search, User, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,9 +11,36 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/contexts/AuthContext";
+import { apiGet } from "@/lib/api";
+import { useNavigate } from "react-router-dom";
 
 const DashboardHeader = ({ title, subtitle }) => {
   const { user, signOut } = useAuth();
+  const navigate = useNavigate();
+  const [notificationCount, setNotificationCount] = useState(0);
+
+  useEffect(() => {
+    let isMounted = true;
+    const loadCount = async () => {
+      try {
+        const data = await apiGet("/api/notifications");
+        if (!isMounted) return;
+        setNotificationCount(typeof data.unreadCount === "number" ? data.unreadCount : (data.notifications || []).filter((n) => !n.read).length);
+      } catch {
+        if (!isMounted) return;
+        setNotificationCount(0);
+      }
+    };
+    loadCount();
+    const onUpdated = () => loadCount();
+    window.addEventListener("agrocare:notifications-updated", onUpdated);
+    const interval = window.setInterval(loadCount, 20000);
+    return () => {
+      isMounted = false;
+      window.removeEventListener("agrocare:notifications-updated", onUpdated);
+      window.clearInterval(interval);
+    };
+  }, []);
 
   return (
      <header className="bg-card border-b border-border px-6 py-4">
@@ -56,11 +84,19 @@ const DashboardHeader = ({ title, subtitle }) => {
            </DropdownMenu>
 
            {/* Notifications */}
-           <Button variant="ghost" size="icon" className="relative">
+           <Button
+             variant="ghost"
+             size="icon"
+             className="relative"
+             onClick={() => navigate("/dashboard/alerts")}
+             aria-label="Smart Alerts"
+           >
              <Bell className="w-5 h-5" />
-             <span className="absolute -top-1 -right-1 w-5 h-5 bg-destructive text-destructive-foreground text-xs rounded-full flex items-center justify-center">
-               3
-             </span>
+             {notificationCount > 0 && (
+               <span className="absolute -top-1 -right-1 min-w-[1.25rem] h-5 px-1 bg-destructive text-destructive-foreground text-[10px] rounded-full flex items-center justify-center">
+                 {notificationCount}
+               </span>
+             )}
            </Button>
 
            {/* User Menu - shows logged-in user name (e.g. Ranjith) */}

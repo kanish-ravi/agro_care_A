@@ -16,13 +16,33 @@ router.get("/", authRequired, async (req, res) => {
   }
 });
 
-// Create a new summary
+// Create or update a summary
 router.post("/", authRequired, async (req, res) => {
   try {
-    const { featureType, title, content, metadata } = req.body;
+    const { featureType, title, content, metadata, upsertKey } = req.body;
     
     if (!featureType || !title || !content) {
       return res.status(400).json({ message: "Feature type, title, and content are required" });
+    }
+
+    // When an upsertKey is provided, keep a single summary per (user, featureType, upsertKey)
+    if (upsertKey) {
+      const meta = metadata || {};
+      meta.upsertKey = upsertKey;
+
+      const summary = await Summary.findOneAndUpdate(
+        { user: req.user.id, featureType, "metadata.upsertKey": upsertKey },
+        {
+          user: req.user.id,
+          featureType,
+          title,
+          content,
+          metadata: meta,
+        },
+        { upsert: true, new: true, setDefaultsOnInsert: true },
+      );
+
+      return res.json({ summary });
     }
 
     const summary = await Summary.create({

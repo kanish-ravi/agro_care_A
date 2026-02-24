@@ -11,9 +11,8 @@ import {
   Droplets,
   AlertTriangle,
   CheckCircle,
-  X,
 } from "lucide-react";
-import { apiGet } from "@/lib/api";
+import { apiGet, apiPost } from "@/lib/api";
 
 const Alerts = () => {
   const [alerts, setAlerts] = useState([]);
@@ -43,6 +42,8 @@ const Alerts = () => {
         return Bug;
       case "resource":
         return Droplets;
+      case "market":
+        return Droplets;
       default:
         return Bell;
     }
@@ -59,8 +60,29 @@ const Alerts = () => {
     }
   };
 
-  const dismissAlert = (index) => {
-    setAlerts(alerts.filter((_, i) => i !== index));
+  const dismissAlert = async (alert, index) => {
+    if (!alert?.id) {
+      setAlerts((prev) => prev.filter((_, i) => i !== index));
+      return;
+    }
+    try {
+      await apiPost(`/api/notifications/${alert.id}/dismiss`, {});
+      setAlerts((prev) => prev.filter((a) => a.id !== alert.id));
+      window.dispatchEvent(new CustomEvent("agrocare:notifications-updated"));
+    } catch (e) {
+      console.error("Dismiss alert error", e);
+    }
+  };
+
+  const markAsRead = async (alert) => {
+    if (!alert?.id) return;
+    try {
+      await apiPost(`/api/notifications/${alert.id}/read`, {});
+      setAlerts((prev) => prev.map((a) => (a.id === alert.id ? { ...a, read: true } : a)));
+      window.dispatchEvent(new CustomEvent("agrocare:notifications-updated"));
+    } catch (e) {
+      console.error("Mark as read error", e);
+    }
   };
 
   const filteredAlerts =
@@ -141,14 +163,14 @@ const Alerts = () => {
                       const Icon = getAlertIcon(alert.type);
                       return (
                         <motion.div
-                          key={index}
+                          key={alert.id || index}
                           initial={{ opacity: 0, y: 10 }}
                           animate={{ opacity: 1, y: 0 }}
                           transition={{ duration: 0.3, delay: index * 0.05 }}
                           className={`p-4 rounded-xl border ${
                             !alert.read
                               ? "bg-primary/5 border-primary/20"
-                              : "border-border"
+                              : "bg-secondary/30 border-border"
                           }`}
                         >
                           <div className="flex items-start gap-4">
@@ -175,14 +197,26 @@ const Alerts = () => {
                               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                                 <span>{new Date(alert.time).toLocaleString()}</span>
                               </div>
-                            </div>
 
-                            <button
-                              onClick={() => dismissAlert(index)}
-                              className="text-muted-foreground hover:text-foreground transition-colors"
-                            >
-                              <X className="w-4 h-4" />
-                            </button>
+                              <div className="mt-3 flex flex-wrap gap-2">
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => dismissAlert(alert, index)}
+                                >
+                                  Cancel
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  className="bg-primary hover:bg-primary/90"
+                                  onClick={() => markAsRead(alert)}
+                                  disabled={!!alert.read}
+                                >
+                                  <CheckCircle className="w-4 h-4 mr-2" />
+                                  {alert.read ? "Read" : "Mark as Read"}
+                                </Button>
+                              </div>
+                            </div>
                           </div>
                         </motion.div>
                       );

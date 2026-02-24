@@ -3,14 +3,54 @@ import { authRequired } from "../middleware/auth.js";
 import User from "../models/User.js";
 import CurrentCrop from "../models/CurrentCrop.js";
 import fetch from "node-fetch";
+import crypto from "crypto";
 
 const router = express.Router();
+
+function notificationId(input) {
+  return crypto.createHash("sha1").update(input).digest("hex");
+}
+
+function withId(n) {
+  const base = `${n.type}|${n.title}|${n.message}`;
+  return { ...n, id: notificationId(base) };
+}
+
+router.post("/:id/dismiss", authRequired, async (req, res) => {
+  try {
+    const id = req.params.id;
+    await User.findByIdAndUpdate(
+      req.user.id,
+      { $addToSet: { dismissedNotificationIds: id } },
+      { new: true },
+    );
+    res.json({ success: true, id });
+  } catch (e) {
+    console.error("Dismiss notification error", e);
+    res.status(500).json({ message: "Failed to dismiss notification" });
+  }
+});
+
+router.post("/:id/read", authRequired, async (req, res) => {
+  try {
+    const id = req.params.id;
+    await User.findByIdAndUpdate(
+      req.user.id,
+      { $addToSet: { readNotificationIds: id } },
+      { new: true },
+    );
+    res.json({ success: true, id });
+  } catch (e) {
+    console.error("Mark notification read error", e);
+    res.status(500).json({ message: "Failed to mark notification as read" });
+  }
+});
 
 router.get("/", authRequired, async (req, res) => {
   try {
     const user = await User.findById(req.user.id);
     if (!user || !user.location?.lat || !user.location?.lon) {
-      return res.json({ notifications: [] });
+      return res.json({ notifications: [], unreadCount: 0 });
     }
 
     const notifications = [];
@@ -125,28 +165,55 @@ router.get("/", authRequired, async (req, res) => {
       console.error("Forecast fetch error", e);
     }
 
-    // Get current crop and water requirement + stage guidance
-    const currentCrop = await CurrentCrop.findOne({ user: req.user.id, isCompleted: false });
-    if (currentCrop) {
+    // Get active crops (up to 3) and generate crop-specific alerts
+    const activeCrops = await CurrentCrop.find({ user: req.user.id, isCompleted: false })
+      .sort({ createdAt: -1 })
+      .limit(3);
+
+    const mockMarketPrices = {
+      Wheat: 2450,
+      Rice: 3200,
+      Corn: 1850,
+      Cotton: 6500,
+      Sugarcane: 350,
+      Soybean: 4800,
+    };
+
+    const stageOrder = ["seeding", "germination", "vegetative", "flowering", "harvest"];
+
+    for (const crop of activeCrops) {
       const temp = weatherData?.main?.temp || 25;
-      const fieldSize = currentCrop.fieldSize || 1;
-      let waterRequired = Math.round(fieldSize * 20 * (temp > 30 ? 1.2 : 1));
+      const fieldSize = crop.fieldSize || 1;
+      const waterRequired = Math.round(fieldSize * 20 * (temp > 30 ? 1.2 : 1));
 
       notifications.push({
+        cropId: crop._id.toString(),
+        cropName: crop.cropName,
         type: "resource",
-        title: "Water Needed Today",
-        message: `Your ${currentCrop.cropName} field (${fieldSize} acres) needs approximately ${waterRequired} liters of water today.`,
+        title: `${crop.cropName}: Water Needed Today`,
+        message: `Your ${crop.cropName} field (${fieldSize} acres) needs approximately ${waterRequired} liters of water today.`,
         severity: "info",
         time: new Date().toISOString(),
       });
 
-      // Growth stage suggestions and next-stage guidance
-      const stageOrder = ["seeding", "germination", "vegetative", "flowering", "harvest"];
-      const currentIndex = stageOrder.indexOf(currentCrop.currentStage || "seeding");
+      const todayPrice = mockMarketPrices[crop.cropName];
+      if (todayPrice) {
+        notifications.push({
+          cropId: crop._id.toString(),
+          cropName: crop.cropName,
+          type: "market",
+          title: `${crop.cropName}: Market Price Update`,
+          message: `Approximate market price for ${crop.cropName} today is ₹${todayPrice.toLocaleString()} per quantity.`,
+          severity: "info",
+          time: new Date().toISOString(),
+        });
+      }
+
+      const currentIndex = stageOrder.indexOf(crop.currentStage || "seeding");
       const nextStage = stageOrder[Math.min(currentIndex + 1, stageOrder.length - 1)];
 
       let stageMessage = "";
-      switch (currentCrop.currentStage) {
+      switch (crop.currentStage) {
         case "seeding":
           stageMessage =
             "You are in the Seeding stage. In the next few days, check for Germination and update the stage when seedlings emerge.";
@@ -173,15 +240,25 @@ router.get("/", authRequired, async (req, res) => {
       }
 
       notifications.push({
+        cropId: crop._id.toString(),
+        cropName: crop.cropName,
         type: "resource",
-        title: `Next Stage: ${nextStage.charAt(0).toUpperCase() + nextStage.slice(1)}`,
+        title: `${crop.cropName}: Next Stage ${nextStage.charAt(0).toUpperCase() + nextStage.slice(1)}`,
         message: stageMessage,
-        severity: currentCrop.currentStage === "flowering" ? "warning" : "info",
+        severity: crop.currentStage === "flowering" ? "warning" : "info",
         time: new Date().toISOString(),
       });
     }
 
-    res.json({ notifications });
+    const notificationsWithIds = notifications.map(withId);
+    const readSet = new Set(user.readNotificationIds || []);
+    const dismissedSet = new Set(user.dismissedNotificationIds || []);
+
+    const visible = notificationsWithIds.filter((n) => !dismissedSet.has(n.id));
+    const notificationsWithRead = visible.map((n) => ({ ...n, read: readSet.has(n.id) }));
+    const unreadCount = notificationsWithRead.filter((n) => !n.read).length;
+
+    res.json({ notifications: notificationsWithRead, unreadCount });
   } catch (e) {
     console.error("Notifications error", e);
     res.status(500).json({ message: "Failed to get notifications" });

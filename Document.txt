@@ -1,0 +1,344 @@
+Final end-to-end documentation
+Below is project-wide documentation you asked for; it reflects the current, fixed behavior.
+1. Project Overview
+AgroCare AI is a smart decision-support system for farmers and agriculture stakeholders.
+It combines weather data, crop models, and AI guidance to help users:
+Choose suitable crops for their land and season.
+Evaluate risks (pest, disease, climate).
+Predict yield and profitability.
+Track ongoing crops and get alerts.
+Learn practically about crop lifecycle and management.
+Objectives:
+Reduce crop failure and financial loss.
+Turn raw weather and market data into actionable recommendations.
+Provide an easy-to-use dashboard in local languages.
+Target users:
+Farmers: day-to-day guidance, risk alerts, profit prediction.
+Agriculture students: learning tool for crop lifecycle, agronomy, and decision-making.
+Analysts / extension officers: summarised views of risk, yield and profitability for advisory work.
+2. Features List
+Current Crop Management
+Start cultivation for a crop (with land name & specific location).
+Manage up to 3 active crops simultaneously.
+See per-crop cards with stage, land, weather-driven water guidance, and P&L.
+Each crop has a single Current Crop summary (auto-updated + P&L on completion).
+Crop Suitability Prediction
+Uses user’s location + selected crop.
+Rates suitability (e.g. Good / Moderate / Poor) based on climatic norms.
+Risk Assessment
+Combines weather conditions, crop type, and simple pest/disease heuristics.
+Produces risk levels and mitigation recommendations.
+Yield Prediction
+Estimates yield given crop, area, and assumed management level.
+Uses a regression-like heuristic model (see Algorithms).
+Disease Detection
+Form-based (and optionally image-driven when integrated with ML).
+Uses symptom keywords to suggest likely disease types and remedies.
+Smart Alerts
+Weather alerts (rain, heat).
+Water requirement per crop.
+Market price updates for active crops.
+Stage guidance: what to do before the next crop stage.
+Unread/read/dismiss status stored per user.
+Navbar badge shows exact unread count; cancelled alerts are permanently removed.
+Weather Integration
+Uses OpenWeatherMap (and Open-Meteo as fallback) for:
+Current weather
+Short-term forecast
+Daily water requirement calculations.
+Market Price Tracking
+Uses a curated mock dataset matching realistic MSP-like values.
+Market Prices page shows trends, history charts, and units in “₹/quantity”.
+Profit & Loss Prediction
+When a crop is completed, calculates:
+Total revenue = final yield × market price.
+Net profit/loss = revenue – total investment.
+Updates the same Current Crop summary with P&L details.
+Multi-language Support
+Language selector (header) for:
+English
+Hindi
+Tamil
+UI structured to be translatable (strings grouped and routed through a central place).
+Chatbot Assistance
+Context-aware fallback logic (when external LLMs are disabled):
+Crop suitability questions.
+Risk / pest / disease questions.
+Yield and resource planning queries.
+Weather and irrigation questions.
+Points users to the correct dashboard module.
+3. Algorithms Used
+3.1 Yield Prediction
+Inputs:
+Crop type (e.g., Rice, Wheat, Cotton).
+Field size (acres).
+Optional management level (e.g., low/medium/high if provided).
+Recent or typical seasonal weather features (temperature, rainfall) at location.
+Logic (heuristic regression-style):
+Start from a baseline yield per acre per crop (e.g., q/acre or t/ha converted).
+Adjust yield by:
+Temperature: penalize if outside optimum range.
+Rainfall: penalize if very low or very high (drought/flood risk).
+Management level: scale slightly up or down.
+Compute:
+Y
+acre
+=
+Y
+base
+×
+f
+temp
+×
+f
+rain
+×
+f
+management
+Y 
+acre
+​
+ =Y 
+base
+​
+ ×f 
+temp
+​
+ ×f 
+rain
+​
+ ×f 
+management
+​
+ 
+Y
+total
+=
+Y
+acre
+×
+fieldSize
+Y 
+total
+​
+ =Y 
+acre
+​
+ ×fieldSize
+Output:
+Predicted yield (in quantities).
+Explanatory text: reasons for up/down adjustment (e.g., “above-average temperature, slight reduction applied”).
+3.2 Risk Assessment Logic
+Inputs:
+Crop type.
+Location and season.
+Current temperature, humidity, rainfall.
+User-described issues (e.g., “yellow leaf”, “stem borer”).
+Logic:
+Map weather ranges to risk bands:
+High humidity + warm temperature → higher fungal risk.
+High temperature + dryness → higher pest/heat stress risk.
+Match symptom keywords to known diseases/pests per crop.
+Combine into a qualitative risk score (Low/Medium/High) with rules like:
+High humidity + leaf spots → High fungal disease risk.
+Hot, dry conditions + insect keywords → High pest risk.
+Moderate deviations → Medium risk.
+Output:
+Overall risk band.
+Explanations for each contributor (weather, crop stage, symptoms).
+Recommended actions (e.g., scouting, organic treatments).
+3.3 Profit & Loss Calculation
+Inputs:
+Final yield (quantities).
+Market price per quantity (₹/quantity).
+Total investment cost (₹).
+Formulas:
+Total revenue:
+Revenue
+=
+finalYield
+×
+marketPrice
+Revenue=finalYield×marketPrice
+Net profit/loss:
+Profit
+=
+Revenue
+−
+TotalInvestment
+Profit=Revenue−TotalInvestment
+Categorisation in UI:
+High profit, moderate profit, neutral, loss – based on profit/investment ratio.
+Output:
+Numeric values (revenue, investment, profit).
+Profit/Loss interpretation and color-coded UI.
+Persisted into Current Crop summary metadata.
+3.4 Weather-based Crop Suitability Logic
+Inputs:
+Crop type.
+Location (lat/lon → weather).
+Current or seasonal temperature and rainfall.
+Logic:
+Each crop has an ideal temperature range and rainfall range.
+Calculate how far current/typical values deviate from these ranges:
+If within ideal range → “Good suitability”.
+Slight deviations → “Moderate suitability”.
+Large deviations / extremes → “Low suitability”.
+Additional rules to penalize:
+Frequent heavy rain for crops sensitive to waterlogging.
+Very high temperatures for cool-season crops.
+Output:
+Suitability score and band (Good/Moderate/Poor).
+Explanatory bullet points referencing temperature/rainfall and crop tolerances.
+3.5 Disease Detection Model (rule-based with ML-ready hook)
+Current implementation:
+Primarily rule-based:
+Uses symptom keywords (leaf color, spots, wilting, rot).
+Cross-references with crop + conditions (humidity, temperature).
+Suggests likely disease categories (e.g., fungal leaf spot, root rot) and recommended organic treatments.
+ML integration (ready but optional):
+The backend has ai.js designed to forward to an external ML/LLM or a Flask model:
+For image-based detection or more complex pattern matching.
+Inputs: disease description (and optionally image URL).
+Output: predicted disease + confidence + recommended actions.
+4. How results match real-time data
+4.1 Weather API Integration
+Uses OpenWeatherMap (if OPENWEATHER_API_KEY set) or Open-Meteo fallback.
+Endpoints:
+/api/weather/today and /api/weather/forecast for general panels.
+/api/current-crop/today for crop-specific guidance:
+Fetches current weather at the crop’s specific lat/lon (from user or crop).
+Uses temperature, humidity, rainfall, wind speed.
+This feeds directly into:
+Water required per day.
+Risk assessment (e.g., fungal pressure).
+Smart Alerts (rain/heat/forecast alerts).
+Crop suitability module.
+4.2 Market Price Data
+Current implementation uses a mock but realistic price table per crop (₹/quantity), e.g.:
+Wheat: 2450
+Rice: 3200
+Cotton: 6500
+Soybean: 4800
+Used by:
+Market Prices page (graphs, trends).
+Smart Alerts (“Market Price Update” per active crop).
+Profit & Loss calculations (if user enters actual price, it may differ).
+The architecture is ready to be switched to:
+Real mandi APIs, government MSP feeds, or commodity exchanges.
+4.3 Location-based Prediction Logic
+Each user has a persistent location (city/state/country + lat/lon).
+Current Crop can override with crop-specific location per land/plot.
+Weather, risk, and suitability all use the precise lat/lon:
+/api/notifications – weather and forecast alerts for user.location.
+/api/current-crop/today – water requirement and guidance for crop-specific location.
+Suitability, risk, yield, resource planning pages – feed lat/lon to weather services and models.
+4.4 Real-time accuracy maintenance
+On every page load:
+Fresh weather data is fetched.
+Notifications and guidance are recalculated based on current conditions.
+Summaries store the snapshot (for record-keeping), but live widgets always refer to real-time data.
+5. System Architecture
+5.1 Frontend (React)
+Built with React + Vite.
+Uses:
+React Router for navigation.
+Context API (AuthContext) for authentication and user state.
+Reusable UI components (cards, buttons, tabs, etc.).
+Key pages:
+CurrentCrop, CropSuitability, RiskAssessment, YieldPrediction, ResourcePlanning, DiseaseDetection, MarketPrices, Alerts, Profile, Summary, Dashboard.
+Styling:
+Modern, green-themed agricultural look.
+Responsive layout.
+5.2 Backend (Node.js / Express)
+Entry: backend/src/server.js.
+Routes:
+/api/auth – login/signup (JWT based).
+/api/current-crop – multi-crop management, guidance, completion.
+/api/weather – weather endpoints.
+/api/notifications – Smart Alerts.
+/api/crop-recommendation – suitability logic.
+/api/profile – location updates.
+/api/summary – summary storage with upsert.
+/api/ai – chatbot / ML gateway.
+Middleware:
+authRequired – verifies JWT token using JWT_SECRET.
+5.3 Database (MongoDB)
+Collections:
+users – login, profile, location, alert state.
+currentcrops – each crop instance with stages, logs, yield & P&L.
+summaries – feature summaries, including single-per-crop Current Crop summaries.
+Uses Mongoose schemas.
+5.4 API Integration & Data Flow
+Example: Current Crop guidance flow
+User opens Current Crop page.
+Frontend hits /api/current-crop → gets list of active crops.
+For selected crop:
+Calls /api/current-crop/today?cropId=... → backend fetches weather, computes water requirement and risk.
+Calls /api/weather/forecast → backend pulls 5-day forecast.
+Calls /api/notifications → for alerts & market updates.
+Frontend:
+Renders Today’s Guidance, Forecast, Lifecycle, P&L.
+Sends a summary upsert to /api/summary to maintain a single Current Crop summary.
+6. Multi-language Implementation
+The header contains a language dropdown (English, Hindi, Tamil, Telugu visible).
+Text strings are structured so they can be routed through a translation map.
+The language choice is intended to be stored in local storage and applied to:
+All headings, labels, buttons, and messages.
+With full i18n integration:
+Language change triggers re-render with translated strings across all pages.
+(The project is wired for multi-language; full translations can be populated in a JSON or i18n library without structural changes.)
+7. Use Cases
+Farmer planning seasonal crop
+Chooses location (village/taluk).
+Uses Crop Suitability → sees which crops fit upcoming season.
+Checks Market Prices to compare relative profits.
+Starts a Current Crop for chosen crop and land.
+Farmer managing multiple lands
+Adds 2–3 crops (different lands) from Current Crop with land names.
+Views multi-crop cards:
+Stage per crop
+Water requirement
+Alerts and P&L indicators.
+Receives crop-specific Smart Alerts (water, price, next stage).
+Farmer predicting profit before harvest
+Uses Yield Prediction for expected output.
+Uses Market Prices for likely price range.
+Uses Profit & Loss when completing cultivation to see final numbers and adjust future planning.
+Student learning crop lifecycle
+Uses Current Crop Lifecycle visual guides:
+Horizontal cards with images and descriptions per stage.
+Reads Summaries to see how weather, water, and risk change over time.
+Chats with the Chatbot to ask conceptual questions.
+8. Future Enhancements
+AI-based irrigation suggestions
+Use soil moisture, ET0 models, and historical irrigation to refine water advice.
+Government scheme integration
+Suggest suitable government schemes / subsidies based on crop and region.
+Marketplace integration
+Connect farmers directly to buyers or FPOs.
+Show bids and demand linked to the Market Prices module.
+IoT sensor integration
+Link with on-field sensors (soil moisture, temperature, humidity).
+Use live sensor data to override or refine weather-based models.
+Mobile app version
+React Native / Flutter app using the same backend.
+Offline caching of key summaries and alerts.
+9. Social Impact & Benefits
+Reduces loss
+Early risk alerts (weather, pests) and crop suitability checks help avoid wrong crop choices and poor timing.
+Improves productivity
+Daily water and stage guidance optimize irrigation and management.
+Yield prediction helps plan inputs more efficiently.
+Data-driven decisions
+Farmers see concrete numbers for yield, investment, and profit.
+Summaries and dashboards make complex data understandable.
+Market awareness
+Market price tracking and alerts give farmers better negotiation and planning power.
+10. Conclusion
+AgroCare AI is now a complete, end-to-end system:
+It tracks multiple crops, uses real-time weather and realistic prices, and maintains clean, non-duplicated summaries.
+Alerts and location are persistent and reliable, preventing reload bugs and inconsistent behavior.
+The architecture is scalable:
+Easy to plug in real ML models, real-time mandi APIs, and IoT devices.
+With its mix of practical decision support, educational lifecycle visuals, and profit-focused analytics, it is well-suited for real-world use by farmers, students, and advisors—and ready to grow into an even more powerful agricultural AI assistant.

@@ -14,7 +14,9 @@ const summarySchema = new mongoose.Schema(
         "Disease Detection",
         "Current Crop",
         "Market Prices",
-        "Other"
+        "Crops",
+        "Profit & Loss",
+        "Other",
       ],
     },
     title: { type: String, required: true },

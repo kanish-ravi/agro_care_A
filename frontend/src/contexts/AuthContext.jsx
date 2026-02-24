@@ -19,6 +19,15 @@ export const AuthProvider = ({ children }) => {
     setLoading(false);
   }, []);
 
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      setUser(null);
+      localStorage.removeItem(STORAGE_KEY);
+    };
+    window.addEventListener("agrocare:unauthorized", handleUnauthorized);
+    return () => window.removeEventListener("agrocare:unauthorized", handleUnauthorized);
+  }, []);
+
   const signIn = async (usernameOrEmail, password) => {
     try {
       const data = await apiPost("/api/auth/login", { usernameOrEmail, password });
@@ -68,13 +77,30 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const updateUser = (updates) => {
+    setUser((prev) => {
+      if (!prev) return prev;
+      const next = {
+        ...prev,
+        ...updates,
+        location: updates.location !== undefined ? updates.location : prev.location,
+      };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
+
   const signOut = () => {
     setUser(null);
     localStorage.removeItem(STORAGE_KEY);
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, signIn, signUp, signOut }}>
+    <AuthContext.Provider value={{ user, loading, signIn, signUp, signOut, updateUser }}>
       {children}
     </AuthContext.Provider>
   );

@@ -69,6 +69,8 @@ const Summary = () => {
       "Disease Detection": "bg-destructive/20 text-destructive",
       "Current Crop": "bg-green/20 text-green",
       "Market Prices": "bg-gold/20 text-gold",
+      "Crops": "bg-emerald-100 text-emerald-800",
+      "Profit & Loss": "bg-amber-100 text-amber-800",
       "Other": "bg-secondary text-secondary-foreground",
     };
     return colors[type] || colors["Other"];

@@ -15,6 +15,8 @@ const userSchema = new mongoose.Schema(
       lon: Number,
     },
     currentCrop: { type: mongoose.Schema.Types.ObjectId, ref: "CurrentCrop", default: null },
+    readNotificationIds: { type: [String], default: [] },
+    dismissedNotificationIds: { type: [String], default: [] },
   },
   { timestamps: true },
 );
