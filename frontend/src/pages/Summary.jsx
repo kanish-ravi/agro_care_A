@@ -28,6 +28,8 @@ const Summary = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [summaryToDelete, setSummaryToDelete] = useState(null);
+  const [showAllMain, setShowAllMain] = useState(false);
+  const [expandedCropId, setExpandedCropId] = useState(null);
 
   useEffect(() => {
     loadSummaries();
@@ -71,6 +73,7 @@ const Summary = () => {
       "Market Prices": "bg-gold/20 text-gold",
       "Crops": "bg-emerald-100 text-emerald-800",
       "Profit & Loss": "bg-amber-100 text-amber-800",
+      "Revenue": "bg-sky-100 text-sky-800",
       "Other": "bg-secondary text-secondary-foreground",
     };
     return colors[type] || colors["Other"];
@@ -80,16 +83,56 @@ const Summary = () => {
     return (
       <div className="min-h-screen bg-background">
         <DashboardHeader title="Saved Summaries" subtitle="View and manage your saved summaries" />
-        <div className="p-4 lg:p-6">
-          <Card>
-            <CardContent className="flex items-center justify-center py-12">
-              <p className="text-muted-foreground">Loading summaries...</p>
-            </CardContent>
-          </Card>
+        <div className="flex items-center justify-center p-8 min-h-[60vh]">
+          <div className="relative w-24 h-24">
+            <div className="absolute inset-0 rounded-full border-4 border-emerald-200 border-t-emerald-600 animate-spin" />
+            <div className="absolute inset-3 rounded-full bg-gradient-to-br from-emerald-50 to-green-100 flex items-center justify-center">
+              <FileText className="w-6 h-6 text-emerald-700" />
+            </div>
+          </div>
         </div>
       </div>
     );
   }
+
+  // Sort summaries so key analytical features appear first
+  const priorityOrder = {
+    "Crop Suitability": 5,
+    "Crop Risk Assessment": 5,
+    "Yield Prediction": 5,
+    "Resource Planning": 5,
+    "Disease Detection": 5,
+    "Market Prices": 4,
+    "Current Crop": 3,
+    "Crops": 3,
+    "Revenue": 3,
+  };
+
+  const sortedSummaries = [...summaries].sort((a, b) => {
+    const pa = priorityOrder[a.featureType] || 0;
+    const pb = priorityOrder[b.featureType] || 0;
+    if (pa !== pb) return pb - pa;
+    return new Date(b.createdAt) - new Date(a.createdAt);
+  });
+
+  const mainSummaries = showAllMain
+    ? sortedSummaries
+    : sortedSummaries.slice(0, 6);
+
+  // Build Current Crop & Revenue section
+  const cropMap = new Map();
+  sortedSummaries.forEach((s) => {
+    const cropId = s.metadata?.cropId;
+    if (!cropId) return;
+    if (s.featureType !== "Crops" && s.featureType !== "Revenue") return;
+    if (!cropMap.has(cropId)) {
+      cropMap.set(cropId, { cropId, cropsSummary: null, revenueSummary: null });
+    }
+    const entry = cropMap.get(cropId);
+    if (s.featureType === "Crops") entry.cropsSummary = s;
+    if (s.featureType === "Revenue") entry.revenueSummary = s;
+  });
+  const cropEntries = Array.from(cropMap.values());
 
   return (
     <div className="min-h-screen bg-background">
@@ -106,8 +149,9 @@ const Summary = () => {
             </CardContent>
           </Card>
         ) : (
+          <>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {summaries.map((summary) => (
+            {mainSummaries.map((summary) => (
               <motion.div
                 key={summary._id}
                 initial={{ opacity: 0, y: 20 }}
@@ -187,6 +231,120 @@ const Summary = () => {
               </motion.div>
             ))}
           </div>
+          {sortedSummaries.length > 6 && (
+            <div className="flex justify-center mt-6">
+              <Button variant="outline" size="sm" onClick={() => setShowAllMain(!showAllMain)}>
+                {showAllMain ? "View less" : "View more summaries"}
+              </Button>
+            </div>
+          )}
+
+          {cropEntries.length > 0 && (
+            <div className="mt-10 space-y-4">
+              <h2 className="text-lg font-semibold">Current Crops & Revenue</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {cropEntries.map((entry) => {
+                  const cropsSummary = entry.cropsSummary;
+                  const revenueSummary = entry.revenueSummary;
+                  const cropName =
+                    revenueSummary?.metadata?.cropName ||
+                    cropsSummary?.metadata?.cropName ||
+                    cropsSummary?.title?.replace("Current Crop - ", "") ||
+                    "Crop";
+                  const status = revenueSummary ? "Completed" : "Ongoing";
+                  const profit = revenueSummary?.metadata?.profit ?? null;
+                  const stage =
+                    revenueSummary?.metadata?.currentStage ||
+                    cropsSummary?.metadata?.currentStage ||
+                    "Not specified";
+
+                  const isExpanded = expandedCropId === entry.cropId;
+
+                  return (
+                    <motion.div
+                      key={entry.cropId}
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                    >
+                      <Card
+                        className="cursor-pointer hover:shadow-lg transition-all"
+                        onClick={() =>
+                          setExpandedCropId(isExpanded ? null : entry.cropId)
+                        }
+                      >
+                        <CardHeader>
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <CardTitle className="text-base mb-1">
+                                {cropName}
+                              </CardTitle>
+                              <p className="text-xs text-muted-foreground">
+                                Final stage: <span className="capitalize">{stage}</span>
+                              </p>
+                            </div>
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${
+                                status === "Completed"
+                                  ? "bg-emerald-100 text-emerald-800"
+                                  : "bg-amber-100 text-amber-800"
+                              }`}
+                            >
+                              {status}
+                            </span>
+                          </div>
+                          {revenueSummary && typeof profit === "number" && (
+                            <div className="mt-2 text-xs text-muted-foreground">
+                              Revenue: ₹
+                              {revenueSummary.metadata.totalRevenue?.toLocaleString?.() ??
+                                revenueSummary.metadata.totalRevenue}
+                              <br />
+                              Investment: ₹
+                              {revenueSummary.metadata.totalInvestment?.toLocaleString?.() ??
+                                revenueSummary.metadata.totalInvestment}
+                              <br />
+                              Profit/Loss:{" "}
+                              <span
+                                className={
+                                  profit > 0
+                                    ? "text-emerald-700"
+                                    : profit < 0
+                                    ? "text-red-600"
+                                    : "text-slate-700"
+                                }
+                              >
+                                ₹{profit.toLocaleString?.() ?? profit}
+                              </span>
+                            </div>
+                          )}
+                        </CardHeader>
+                        {isExpanded && (
+                          <CardContent className="border-t pt-3 space-y-3 text-xs text-muted-foreground whitespace-pre-wrap">
+                            {cropsSummary && (
+                              <div>
+                                <p className="font-semibold text-foreground mb-1">
+                                  Crop details
+                                </p>
+                                <p>{cropsSummary.content}</p>
+                              </div>
+                            )}
+                            {revenueSummary && (
+                              <div>
+                                <p className="font-semibold text-foreground mb-1">
+                                  Revenue details
+                                </p>
+                                <p>{revenueSummary.content}</p>
+                              </div>
+                            )}
+                          </CardContent>
+                        )}
+                      </Card>
+                    </motion.div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+          </>
         )}
       </div>
     </div>

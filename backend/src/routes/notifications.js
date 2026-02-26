@@ -248,6 +248,25 @@ router.get("/", authRequired, async (req, res) => {
         severity: crop.currentStage === "flowering" ? "warning" : "info",
         time: new Date().toISOString(),
       });
+
+      // Harvest reminders (7 days and 3 days before expected harvest)
+      if (crop.expectedHarvestDate) {
+        const today = new Date();
+        const harvest = new Date(crop.expectedHarvestDate);
+        const diffMs = harvest.setHours(0, 0, 0, 0) - today.setHours(0, 0, 0, 0);
+        const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
+        if (diffDays === 7 || diffDays === 3) {
+          notifications.push({
+            cropId: crop._id.toString(),
+            cropName: crop.cropName,
+            type: "resource",
+            title: `${crop.cropName}: Harvest Reminder`,
+            message: `Harvest for ${crop.cropName} is in ${diffDays} days. Prepare labor, equipment, and storage.`,
+            severity: "warning",
+            time: new Date().toISOString(),
+          });
+        }
+      }
     }
 
     const notificationsWithIds = notifications.map(withId);

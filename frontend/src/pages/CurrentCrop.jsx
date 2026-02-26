@@ -30,44 +30,74 @@ import LocationPicker from "@/components/LocationPicker";
 
 const cropOptions = CROP_OPTIONS_WITH_OTHERS;
 
-// Simple lifecycle stage visuals using reliable CDN images
-const lifecycleStages = [
+// Generic lifecycle stage labels and descriptions
+const baseLifecycleStages = [
   {
     key: "seeding",
     label: "Seed Selection",
     description: "Choosing high–quality, disease‑free seeds.",
-    image:
-      "https://images.pexels.com/photos/1198507/pexels-photo-1198507.jpeg?auto=compress&cs=tinysrgb&w=1200",
   },
   {
     key: "germination",
     label: "Germination",
     description: "Seeds sprout and emerge from the soil.",
-    image:
-      "https://images.pexels.com/photos/4012134/pexels-photo-4012134.jpeg?auto=compress&cs=tinysrgb&w=1200",
   },
   {
     key: "vegetative",
     label: "Vegetative",
     description: "Leaves and stems grow rapidly.",
-    image:
-      "https://images.pexels.com/photos/175389/pexels-photo-175389.jpeg?auto=compress&cs=tinysrgb&w=1200",
   },
   {
     key: "flowering",
     label: "Flowering",
     description: "Plants bloom and form reproductive organs.",
-    image:
-      "https://images.pexels.com/photos/7128768/pexels-photo-7128768.jpeg?auto=compress&cs=tinysrgb&w=1200",
   },
   {
     key: "harvest",
     label: "Harvesting",
     description: "Mature crop is harvested from the field.",
-    image:
-      "https://images.pexels.com/photos/2801939/pexels-photo-2801939.jpeg?auto=compress&cs=tinysrgb&w=1200",
   },
 ];
+
+// Crop-specific lifecycle images (Pexels CDN) with graceful fallback to generic images
+const cropLifecycleImagesByName = {
+  Corn: {
+    seeding: "https://images.pexels.com/photos/158603/corn-seed-maize-seed-corn-seed-maize-158603.jpeg?auto=compress&cs=tinysrgb&w=1200",
+    germination: "https://images.pexels.com/photos/4012134/pexels-photo-4012134.jpeg?auto=compress&cs=tinysrgb&w=1200",
+    vegetative: "https://images.pexels.com/photos/175389/pexels-photo-175389.jpeg?auto=compress&cs=tinysrgb&w=1200",
+    flowering: "https://images.pexels.com/photos/7128768/pexels-photo-7128768.jpeg?auto=compress&cs=tinysrgb&w=1200",
+    harvest: "https://images.pexels.com/photos/175416/pexels-photo-175416.jpeg?auto=compress&cs=tinysrgb&w=1200",
+  },
+  Wheat: {
+    seeding: "https://images.pexels.com/photos/1198507/pexels-photo-1198507.jpeg?auto=compress&cs=tinysrgb&w=1200",
+    germination: "https://images.pexels.com/photos/4012134/pexels-photo-4012134.jpeg?auto=compress&cs=tinysrgb&w=1200",
+    vegetative: "https://images.pexels.com/photos/21393/pexels-photo.jpg?auto=compress&cs=tinysrgb&w=1200",
+    flowering: "https://images.pexels.com/photos/54084/wheat-wheat-field-cereal-ears-of-wheat-54084.jpeg?auto=compress&cs=tinysrgb&w=1200",
+    harvest: "https://images.pexels.com/photos/2801939/pexels-photo-2801939.jpeg?auto=compress&cs=tinysrgb&w=1200",
+  },
+  Rice: {
+    seeding: "https://images.pexels.com/photos/1000063/pexels-photo-1000063.jpeg?auto=compress&cs=tinysrgb&w=1200",
+    germination: "https://images.pexels.com/photos/4022094/pexels-photo-4022094.jpeg?auto=compress&cs=tinysrgb&w=1200",
+    vegetative: "https://images.pexels.com/photos/212324/pexels-photo-212324.jpeg?auto=compress&cs=tinysrgb&w=1200",
+    flowering: "https://images.pexels.com/photos/2116094/pexels-photo-2116094.jpeg?auto=compress&cs=tinysrgb&w=1200",
+    harvest: "https://images.pexels.com/photos/2801939/pexels-photo-2801939.jpeg?auto=compress&cs=tinysrgb&w=1200",
+  },
+  Cotton: {
+    seeding: "https://images.pexels.com/photos/1198507/pexels-photo-1198507.jpeg?auto=compress&cs=tinysrgb&w=1200",
+    germination: "https://images.pexels.com/photos/4012134/pexels-photo-4012134.jpeg?auto=compress&cs=tinysrgb&w=1200",
+    vegetative: "https://images.pexels.com/photos/2471038/pexels-photo-2471038.jpeg?auto=compress&cs=tinysrgb&w=1200",
+    flowering: "https://images.pexels.com/photos/7128768/pexels-photo-7128768.jpeg?auto=compress&cs=tinysrgb&w=1200",
+    harvest: "https://images.pexels.com/photos/3250610/pexels-photo-3250610.jpeg?auto=compress&cs=tinysrgb&w=1200",
+  },
+};
+
+const genericLifecycleImages = {
+  seeding: "https://images.pexels.com/photos/1198507/pexels-photo-1198507.jpeg?auto=compress&cs=tinysrgb&w=1200",
+  germination: "https://images.pexels.com/photos/4012134/pexels-photo-4012134.jpeg?auto=compress&cs=tinysrgb&w=1200",
+  vegetative: "https://images.pexels.com/photos/175389/pexels-photo-175389.jpeg?auto=compress&cs=tinysrgb&w=1200",
+  flowering: "https://images.pexels.com/photos/7128768/pexels-photo-7128768.jpeg?auto=compress&cs=tinysrgb&w=1200",
+  harvest: "https://images.pexels.com/photos/2801939/pexels-photo-2801939.jpeg?auto=compress&cs=tinysrgb&w=1200",
+};
 
 // Crop resources mapping
 const cropResources = {
@@ -165,6 +195,8 @@ const CurrentCrop = () => {
   const [todayGuidance, setTodayGuidance] = useState(null);
   const [weatherForecast, setWeatherForecast] = useState(null);
   const [notifications, setNotifications] = useState([]);
+  const [showOngoingPanel, setShowOngoingPanel] = useState(false);
+  const [ongoingSummaries, setOngoingSummaries] = useState([]);
   const [showStartForm, setShowStartForm] = useState(false);
   const [formData, setFormData] = useState({
     cropName: "",
@@ -227,36 +259,27 @@ const CurrentCrop = () => {
     }
   };
 
+  const loadOngoingSummaries = async () => {
+    try {
+      const data = await apiGet("/api/summary");
+      const cropId = currentCrop?._id;
+      if (!cropId) {
+        setOngoingSummaries([]);
+        return;
+      }
+      const filtered = (data.summaries || []).filter(
+        (s) => s.metadata?.cropId === cropId && (s.featureType === "Crops" || s.featureType === "Revenue"),
+      );
+      setOngoingSummaries(filtered);
+    } catch (e) {
+      console.error("Load ongoing summaries error", e);
+    }
+  };
+
   const loadTodayGuidance = async (cropId, cropSnapshot) => {
     try {
       const data = await apiGet(`/api/current-crop/today?cropId=${encodeURIComponent(cropId)}`);
       setTodayGuidance(data);
-      
-      // Auto-save summary for Current Crop daily guidance (one per crop)
-      const cropForSummary = cropSnapshot || currentCrop;
-      if (cropForSummary && data) {
-        try {
-          const summaryContent = `Crop: ${cropForSummary.cropName}\nField Size: ${cropForSummary.fieldSize} acres\nCurrent Stage: ${data.currentStage}\nDays Since Start: ${data.daysSinceStart || 0}\n\nWeather Conditions:\n- Temperature: ${data.weather?.temperature?.toFixed(1)}°C\n- Humidity: ${data.weather?.humidity}%\n- Rainfall: ${data.weather?.rainfall?.toFixed(1)}mm\n- Wind Speed: ${data.weather?.windSpeed?.toFixed(1)} km/h\n\nWater Required: ${data.waterRequired} liters\n\nRecommendations:\n${data.recommendations?.map(r => `- ${r}`).join('\n') || 'None'}\n\n${data.pestControl ? `Pest Control: ${data.pestControl}` : ''}`;
-          const upsertKey = `current-crop-${cropId}`;
-
-          await apiPost("/api/summary", {
-            featureType: "Current Crop",
-            title: `Daily Guidance - ${cropForSummary.cropName} (${new Date().toLocaleDateString()})`,
-            content: summaryContent,
-            metadata: {
-              upsertKey,
-              cropId,
-              cropName: cropForSummary.cropName,
-              fieldSize: cropForSummary.fieldSize,
-              currentStage: data.currentStage,
-              daysSinceStart: data.daysSinceStart,
-            },
-            upsertKey,
-          });
-        } catch (summaryErr) {
-          console.error("Failed to save summary", summaryErr);
-        }
-      }
     } catch (e) {
       console.error("Load guidance error", e);
     }
@@ -335,7 +358,6 @@ const CurrentCrop = () => {
         title: "Cultivation Completed!",
         description: "Scroll down to view Profit & Loss analysis.",
       });
-      await loadCurrentCrop();
     } catch (e) {
       toast({
         title: "Error",
@@ -496,6 +518,21 @@ const CurrentCrop = () => {
     <div className="min-h-screen bg-background">
       <DashboardHeader title="Current Crop" subtitle={`Tracking: ${currentCrop.cropName}`} />
       <div className="p-4 lg:p-6">
+        {!currentCrop.isCompleted && (
+          <div className="mb-4 flex justify-end">
+            <button
+              onClick={async () => {
+                await loadOngoingSummaries();
+                setShowOngoingPanel(true);
+              }}
+              className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-medium border border-amber-200 shadow-sm"
+            >
+              <span className="inline-block h-2 w-2 rounded-full bg-amber-500" />
+              Ongoing
+            </button>
+          </div>
+        )}
+
         {/* Multi-crop manager */}
         {currentCrops.length > 0 && (
           <Card className="mb-6">
@@ -712,7 +749,10 @@ const CurrentCrop = () => {
                       Visual guide for each growth stage
                     </p>
                     <div className="flex gap-4 overflow-x-auto pb-2 pr-1 snap-x snap-mandatory">
-                      {lifecycleStages.map((stage) => {
+                      {baseLifecycleStages.map((stage) => {
+                        const cropImages = currentCrop ? cropLifecycleImagesByName[currentCrop.cropName] : null;
+                        const imageUrl =
+                          cropImages?.[stage.key] || genericLifecycleImages[stage.key];
                         const isActive = currentLifecycleKey === stage.key;
                         return (
                           <div
@@ -723,7 +763,7 @@ const CurrentCrop = () => {
                           >
                             <div className="h-36 w-full overflow-hidden bg-secondary">
                               <img
-                                src={stage.image}
+                                src={imageUrl}
                                 alt={stage.label}
                                 className="h-full w-full object-cover"
                                 loading="lazy"
@@ -994,6 +1034,93 @@ const CurrentCrop = () => {
           </motion.div>
         </div>
       </div>
+      {showOngoingPanel && (
+        <div className="fixed inset-0 z-50 bg-black/30 flex items-center justify-center px-3">
+          <div className="w-full max-w-4xl md:w-[80vw] bg-card rounded-2xl shadow-xl p-6 max-h-[80vh] overflow-y-auto">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold flex items-center gap-2">
+                <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
+                  !
+                </span>
+                Ongoing Details – {currentCrop.cropName}
+              </h3>
+              <button
+                onClick={() => setShowOngoingPanel(false)}
+                className="text-sm text-muted-foreground hover:text-foreground"
+              >
+                Close
+              </button>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-3">
+                <h4 className="text-sm font-semibold">Day-by-day activities</h4>
+                {currentCrop.dailyLogs && currentCrop.dailyLogs.length > 0 ? (
+                  <ul className="space-y-2 text-xs text-muted-foreground">
+                    {currentCrop.dailyLogs
+                      .slice()
+                      .sort((a, b) => new Date(a.date) - new Date(b.date))
+                      .map((log, idx) => (
+                        <li
+                          key={idx}
+                          className="rounded-lg border border-border px-3 py-2 bg-secondary/40"
+                        >
+                          <div className="font-medium text-foreground">
+                            {new Date(log.date).toLocaleDateString()}
+                          </div>
+                          <div>
+                            Weather: {log.weather?.temperature?.toFixed?.(1) || log.weather?.temperature || "--"}°C,{" "}
+                            {log.weather?.rainfall ?? 0}mm rain
+                          </div>
+                          {log.notes && <div>Notes: {log.notes}</div>}
+                        </li>
+                      ))}
+                  </ul>
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    Daily activity logs will appear here as your crop progresses.
+                  </p>
+                )}
+              </div>
+              <div className="space-y-3">
+                <h4 className="text-sm font-semibold">Alerts & stage progress</h4>
+                <div className="space-y-2 text-xs text-muted-foreground">
+                  <div className="rounded-lg border border-border px-3 py-2 bg-secondary/40">
+                    <p className="font-medium text-foreground mb-1">Summaries</p>
+                    {ongoingSummaries.length === 0 ? (
+                      <p>No linked summaries yet.</p>
+                    ) : (
+                      <ul className="space-y-1">
+                        {ongoingSummaries.map((s) => (
+                          <li key={s._id}>
+                            <span className="font-semibold">{s.featureType}:</span> {s.title}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                  <div className="rounded-lg border border-border px-3 py-2 bg-secondary/40">
+                    <p className="font-medium text-foreground mb-1">Recent alerts for this crop</p>
+                    {notifications.filter((n) => n.cropId === currentCrop._id).length === 0 ? (
+                      <p>No crop-specific alerts yet.</p>
+                    ) : (
+                      <ul className="space-y-1">
+                        {notifications
+                          .filter((n) => n.cropId === currentCrop._id)
+                          .slice(0, 5)
+                          .map((n, idx) => (
+                            <li key={idx}>
+                              <span className="font-semibold">{n.title}:</span> {n.message}
+                            </li>
+                          ))}
+                      </ul>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

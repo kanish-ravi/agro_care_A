@@ -14,7 +14,7 @@ const Chatbot = () => {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([
-    { role: "assistant", content: "👋 Hello! I'm **AgroBot**, your AI farming assistant. How can I help you today?" },
+    { role: "assistant", content: "👋 Hello! I'm **AgroBot**, your AI farming assistant. Please tell your queries." },
   ]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -23,6 +23,20 @@ const Chatbot = () => {
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [messages]);
+
+  useEffect(() => {
+    const handleOpen = () => {
+      setOpen(true);
+      // Ensure greeting is present; no need to duplicate
+      if (messages.length === 0) {
+        setMessages([
+          { role: "assistant", content: "👋 Hello! I'm **AgroBot**, your AI farming assistant. Please tell your queries." },
+        ]);
+      }
+    };
+    window.addEventListener("agrocare:open-chatbot", handleOpen);
+    return () => window.removeEventListener("agrocare:open-chatbot", handleOpen);
+  }, [messages.length]);
 
   const send = async () => {
     if (!input.trim() || isLoading) return;

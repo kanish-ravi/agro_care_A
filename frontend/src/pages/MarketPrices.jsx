@@ -144,6 +144,79 @@ const mockPrices = [
       "https://agricoop.gov.in/",
     ],
   },
+  {
+    name: "Tomato",
+    price: 1800,
+    unit: "₹/quantity",
+    change: 1.8,
+    trend: "up",
+    priceHistory: [
+      { day: "Mon", price: 1720 },
+      { day: "Tue", price: 1740 },
+      { day: "Wed", price: 1760 },
+      { day: "Thu", price: 1780 },
+      { day: "Fri", price: 1800 },
+    ],
+    proofLinks: [
+      "https://en.wikipedia.org/wiki/Tomato",
+      "https://www.icar.org.in/",
+      "https://agricoop.gov.in/",
+    ],
+  },
+  {
+    name: "Potato",
+    price: 1400,
+    unit: "₹/quantity",
+    change: -0.8,
+    trend: "down",
+    priceHistory: [
+      { day: "Mon", price: 1420 },
+      { day: "Tue", price: 1415 },
+      { day: "Wed", price: 1410 },
+      { day: "Thu", price: 1405 },
+      { day: "Fri", price: 1400 },
+    ],
+    proofLinks: [
+      "https://en.wikipedia.org/wiki/Potato",
+      "https://www.icar.org.in/",
+    ],
+  },
+  {
+    name: "Onion",
+    price: 1600,
+    unit: "₹/quantity",
+    change: 2.3,
+    trend: "up",
+    priceHistory: [
+      { day: "Mon", price: 1540 },
+      { day: "Tue", price: 1560 },
+      { day: "Wed", price: 1580 },
+      { day: "Thu", price: 1590 },
+      { day: "Fri", price: 1600 },
+    ],
+    proofLinks: [
+      "https://en.wikipedia.org/wiki/Onion",
+      "https://www.icar.org.in/",
+    ],
+  },
+  {
+    name: "Turmeric",
+    price: 7200,
+    unit: "₹/quantity",
+    change: 3.5,
+    trend: "up",
+    priceHistory: [
+      { day: "Mon", price: 7000 },
+      { day: "Tue", price: 7050 },
+      { day: "Wed", price: 7100 },
+      { day: "Thu", price: 7150 },
+      { day: "Fri", price: 7200 },
+    ],
+    proofLinks: [
+      "https://en.wikipedia.org/wiki/Turmeric",
+      "https://www.icar.org.in/",
+    ],
+  },
  ];
  
  const MarketPrices = () => {

@@ -29,6 +29,26 @@ const ResourcePlanning = () => {
     soilType: "",
     growthStage: "",
   });
+  const [fertilizerPrices, setFertilizerPrices] = useState({
+    urea: "",
+    dap: "",
+    potash: "",
+  });
+  const [seedsCost, setSeedsCost] = useState("");
+  const [laborCost, setLaborCost] = useState("");
+  const [equipmentInputs, setEquipmentInputs] = useState({
+    type: "Tractor",
+    mode: "rent",
+    ratePerHour: "",
+    hoursNeeded: "",
+    purchasePrice: "",
+    lifespanYears: "",
+    seasonsPerYear: "",
+    fuelCost: "",
+    maintenanceCost: "",
+  });
+  const [expectedYield, setExpectedYield] = useState("");
+  const [expectedPrice, setExpectedPrice] = useState("");
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -81,6 +101,65 @@ const ResourcePlanning = () => {
     }
     setIsLoading(false);
   };
+
+  const cropNameToUse = formData.cropType === "Others" ? formData.customCropType : formData.cropType;
+  const acres = parseFloat(formData.fieldSize || "0") * 2.471; // approx hectares -> acres
+
+  const baseFertilizerPlan =
+    cropNameToUse === "Corn"
+      ? [
+          { name: "Urea", perAcre: 50 },
+          { name: "DAP", perAcre: 40 },
+          { name: "Potash", perAcre: 20 },
+        ]
+      : [
+          { name: "Urea", perAcre: 40 },
+          { name: "DAP", perAcre: 35 },
+          { name: "Potash", perAcre: 15 },
+        ];
+
+  const fertilizerRows = baseFertilizerPlan.map((f) => {
+    const totalQty = acres > 0 ? f.perAcre * acres : 0;
+    const pricePerKg = parseFloat(fertilizerPrices[f.name.toLowerCase()] || "0");
+    const totalCost = totalQty * pricePerKg;
+    return { ...f, totalQty, pricePerKg, totalCost };
+  });
+
+  const totalFertilizerCost = fertilizerRows.reduce((sum, r) => sum + (isNaN(r.totalCost) ? 0 : r.totalCost), 0);
+  const totalSeedsCost = parseFloat(seedsCost || "0");
+  const totalLaborCost = parseFloat(laborCost || "0");
+
+  const stageDistribution = {
+    germination: 0.2,
+    vegetative: 0.4,
+    flowering: 0.3,
+    fruiting: 0.1,
+  };
+
+  const equipmentCost =
+    equipmentInputs.mode === "rent"
+      ? (parseFloat(equipmentInputs.ratePerHour || "0") || 0) *
+        (parseFloat(equipmentInputs.hoursNeeded || "0") || 0)
+      : (() => {
+          const price = parseFloat(equipmentInputs.purchasePrice || "0") || 0;
+          const years = parseFloat(equipmentInputs.lifespanYears || "0") || 1;
+          const seasonsPerYear = parseFloat(equipmentInputs.seasonsPerYear || "0") || 1;
+          const depreciationPerSeason = years > 0 ? price / (years * seasonsPerYear) : 0;
+          return depreciationPerSeason;
+        })();
+
+  const fuelCost = parseFloat(equipmentInputs.fuelCost || "0") || 0;
+  const maintenanceCost = parseFloat(equipmentInputs.maintenanceCost || "0") || 0;
+  const totalEquipmentCost = equipmentCost + fuelCost + maintenanceCost;
+
+  const totalInvestment =
+    totalSeedsCost + totalFertilizerCost + totalLaborCost + totalEquipmentCost;
+
+  const expectedRevenue =
+    (parseFloat(expectedYield || "0") || 0) * (parseFloat(expectedPrice || "0") || 0);
+  const expectedProfit = expectedRevenue - totalInvestment;
+  const roi =
+    totalInvestment > 0 ? (expectedProfit / totalInvestment) * 100 : 0;
 
   return (
     <div className="min-h-screen bg-background">
@@ -173,6 +252,278 @@ const ResourcePlanning = () => {
                     <div key={i} className="flex items-center gap-3 text-sm"><CheckCircle className="w-4 h-4 text-success flex-shrink-0" /><span className="text-muted-foreground">{s}</span></div>
                   ))}</div>
                 </CardContent></Card>
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Calculator className="w-5 h-5 text-primary" />
+                    Fertilizer & Equipment Cost Planner
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  {/* Fertilizer table */}
+                  <div className="space-y-2">
+                    <h3 className="text-sm font-semibold">Fertilizer plan ({cropNameToUse || "Crop"})</h3>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-xs text-left border border-border rounded-lg overflow-hidden">
+                        <thead className="bg-secondary/60">
+                          <tr>
+                            <th className="px-3 py-2">Fertilizer</th>
+                            <th className="px-3 py-2 text-center">Per acre (kg)</th>
+                            <th className="px-3 py-2 text-center">Total (kg)</th>
+                            <th className="px-3 py-2 text-center">Price/kg (₹)</th>
+                            <th className="px-3 py-2 text-center">Total cost (₹)</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {fertilizerRows.map((row) => (
+                            <tr key={row.name} className="border-t border-border">
+                              <td className="px-3 py-2 font-medium">{row.name}</td>
+                              <td className="px-3 py-2 text-center">{row.perAcre}</td>
+                              <td className="px-3 py-2 text-center">{row.totalQty.toFixed(1)}</td>
+                              <td className="px-3 py-2 text-center">
+                                <Input
+                                  type="number"
+                                  className="h-7 text-xs text-center"
+                                  value={fertilizerPrices[row.name.toLowerCase()]}
+                                  onChange={(e) =>
+                                    setFertilizerPrices((prev) => ({
+                                      ...prev,
+                                      [row.name.toLowerCase()]: e.target.value,
+                                    }))
+                                  }
+                                />
+                              </td>
+                              <td className="px-3 py-2 text-center">
+                                ₹{isNaN(row.totalCost) ? "0" : row.totalCost.toFixed(0)}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Stage split: Germination 20%, Vegetative 40%, Flowering 30%, Fruiting 10%.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                    <div className="space-y-2">
+                      <Label>Seeds cost (₹)</Label>
+                      <Input
+                        type="number"
+                        value={seedsCost}
+                        onChange={(e) => setSeedsCost(e.target.value)}
+                        placeholder="e.g., 3000"
+                      />
+                      <Label>Labor cost (₹)</Label>
+                      <Input
+                        type="number"
+                        value={laborCost}
+                        onChange={(e) => setLaborCost(e.target.value)}
+                        placeholder="e.g., 6000"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Equipment type</Label>
+                      <Select
+                        value={equipmentInputs.type}
+                        onValueChange={(v) =>
+                          setEquipmentInputs((prev) => ({ ...prev, type: v }))
+                        }
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select equipment" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Tractor">Tractor</SelectItem>
+                          <SelectItem value="Sprayer">Sprayer</SelectItem>
+                          <SelectItem value="Water Pump">Water Pump</SelectItem>
+                          <SelectItem value="Harvester">Harvester</SelectItem>
+                          <SelectItem value="Rotavator">Rotavator</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <Label className="mt-2">Mode</Label>
+                      <Select
+                        value={equipmentInputs.mode}
+                        onValueChange={(v) =>
+                          setEquipmentInputs((prev) => ({ ...prev, mode: v }))
+                        }
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="rent">Rent</SelectItem>
+                          <SelectItem value="own">Own</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      {equipmentInputs.mode === "rent" ? (
+                        <>
+                          <Label className="mt-2">Rent (₹ per hour)</Label>
+                          <Input
+                            type="number"
+                            value={equipmentInputs.ratePerHour}
+                            onChange={(e) =>
+                              setEquipmentInputs((prev) => ({
+                                ...prev,
+                                ratePerHour: e.target.value,
+                              }))
+                            }
+                            placeholder="e.g., 1200"
+                          />
+                          <Label>Hours needed</Label>
+                          <Input
+                            type="number"
+                            value={equipmentInputs.hoursNeeded}
+                            onChange={(e) =>
+                              setEquipmentInputs((prev) => ({
+                                ...prev,
+                                hoursNeeded: e.target.value,
+                              }))
+                            }
+                            placeholder="e.g., 3"
+                          />
+                        </>
+                      ) : (
+                        <>
+                          <Label className="mt-2">Equipment price (₹)</Label>
+                          <Input
+                            type="number"
+                            value={equipmentInputs.purchasePrice}
+                            onChange={(e) =>
+                              setEquipmentInputs((prev) => ({
+                                ...prev,
+                                purchasePrice: e.target.value,
+                              }))
+                            }
+                            placeholder="e.g., 500000"
+                          />
+                          <Label>Lifespan (years)</Label>
+                          <Input
+                            type="number"
+                            value={equipmentInputs.lifespanYears}
+                            onChange={(e) =>
+                              setEquipmentInputs((prev) => ({
+                                ...prev,
+                                lifespanYears: e.target.value,
+                              }))
+                            }
+                            placeholder="e.g., 10"
+                          />
+                          <Label>Seasons per year</Label>
+                          <Input
+                            type="number"
+                            value={equipmentInputs.seasonsPerYear}
+                            onChange={(e) =>
+                              setEquipmentInputs((prev) => ({
+                                ...prev,
+                                seasonsPerYear: e.target.value,
+                              }))
+                            }
+                            placeholder="e.g., 2"
+                          />
+                        </>
+                      )}
+                      <Label className="mt-2">Fuel cost for this crop (₹)</Label>
+                      <Input
+                        type="number"
+                        value={equipmentInputs.fuelCost}
+                        onChange={(e) =>
+                          setEquipmentInputs((prev) => ({
+                            ...prev,
+                            fuelCost: e.target.value,
+                          }))
+                        }
+                        placeholder="e.g., 1500"
+                      />
+                      <Label>Maintenance & repairs (₹)</Label>
+                      <Input
+                        type="number"
+                        value={equipmentInputs.maintenanceCost}
+                        onChange={(e) =>
+                          setEquipmentInputs((prev) => ({
+                            ...prev,
+                            maintenanceCost: e.target.value,
+                          }))
+                        }
+                        placeholder="e.g., 800"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Expense & ROI summary */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <Card className="bg-primary/5 border-primary/20">
+                      <CardContent className="p-4 space-y-2">
+                        <h4 className="text-sm font-semibold">Expense breakdown</h4>
+                        <p className="text-xs text-muted-foreground">
+                          Seeds: ₹{totalSeedsCost.toFixed(0)}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          Fertilizers: ₹{totalFertilizerCost.toFixed(0)}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          Equipment: ₹{totalEquipmentCost.toFixed(0)}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          Labor: ₹{totalLaborCost.toFixed(0)}
+                        </p>
+                        <div className="pt-1 border-t border-primary/20 mt-1">
+                          <p className="text-xs font-semibold">
+                            Total investment: ₹{totalInvestment.toFixed(0)}
+                          </p>
+                        </div>
+                      </CardContent>
+                    </Card>
+                    <Card className="bg-emerald-50 border-emerald-200">
+                      <CardContent className="p-4 space-y-2">
+                        <h4 className="text-sm font-semibold">Cost prediction before cultivation</h4>
+                        <div className="grid grid-cols-2 gap-2 text-xs">
+                          <div>
+                            <Label>Expected yield (quantity)</Label>
+                            <Input
+                              type="number"
+                              value={expectedYield}
+                              onChange={(e) => setExpectedYield(e.target.value)}
+                              placeholder="e.g., 25"
+                            />
+                          </div>
+                          <div>
+                            <Label>Expected price (₹/quantity)</Label>
+                            <Input
+                              type="number"
+                              value={expectedPrice}
+                              onChange={(e) => setExpectedPrice(e.target.value)}
+                              placeholder="e.g., 1800"
+                            />
+                          </div>
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          Estimated total cost: ₹{totalInvestment.toFixed(0)}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          Estimated revenue: ₹{expectedRevenue.toFixed(0)}
+                        </p>
+                        <p className="text-xs">
+                          Estimated profit:{" "}
+                          <span
+                            className={
+                              expectedProfit > 0
+                                ? "text-emerald-700"
+                                : expectedProfit < 0
+                                ? "text-red-600"
+                                : "text-slate-700"
+                            }
+                          >
+                            ₹{expectedProfit.toFixed(0)}
+                          </span>{" "}
+                          ({isNaN(roi) ? 0 : roi.toFixed(1)}% ROI)
+                        </p>
+                      </CardContent>
+                    </Card>
+                  </div>
+                </CardContent>
+              </Card>
               </>
             )}
           </motion.div>

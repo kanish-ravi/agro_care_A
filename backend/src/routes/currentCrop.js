@@ -278,19 +278,19 @@ router.post("/complete", authRequired, async (req, res) => {
     const nextCropId = remaining[0]?._id || null;
     await User.findByIdAndUpdate(req.user.id, { currentCrop: nextCropId });
 
-    // Update or create a single Current Crop summary with Profit & Loss details
+    // Update or create a single Revenue summary with Profit & Loss details
     try {
-      const upsertKey = `current-crop-${crop._id.toString()}`;
+      const upsertKey = `revenue-${crop._id.toString()}`;
       const baseContent = `Crop: ${crop.cropName}\nField Size: ${crop.fieldSize} acres\nStart Date: ${crop.startDate.toLocaleDateString()}\nCurrent Stage: ${crop.currentStage}\n\nFinal Yield: ${
         crop.finalYield
       } quantities\nMarket Price: ₹${crop.marketPrice}/quantity\nTotal Revenue: ₹${crop.totalRevenue.toLocaleString()}\nTotal Investment: ₹${crop.totalInvestment.toLocaleString()}\n\nNet Profit/Loss: ₹${crop.profit.toLocaleString()}`;
 
       await Summary.findOneAndUpdate(
-        { user: req.user.id, featureType: "Current Crop", "metadata.upsertKey": upsertKey },
+        { user: req.user.id, featureType: "Revenue", "metadata.upsertKey": upsertKey },
         {
           user: req.user.id,
-          featureType: "Current Crop",
-          title: `Current Crop Summary - ${crop.cropName}`,
+          featureType: "Revenue",
+          title: "Revenue",
           content: baseContent,
           metadata: {
             upsertKey,
@@ -302,6 +302,7 @@ router.post("/complete", authRequired, async (req, res) => {
             totalRevenue: crop.totalRevenue,
             totalInvestment: crop.totalInvestment,
             profit: crop.profit,
+            status: crop.profit > 0 ? "Profit" : crop.profit < 0 ? "Loss" : "Break-even",
             isCompleted: true,
           },
         },

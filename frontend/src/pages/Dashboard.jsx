@@ -114,6 +114,22 @@ const Dashboard = () => {
     }
   };
 
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <DashboardHeader title="Dashboard" subtitle="Welcome back! Here's your farm overview." />
+        <div className="flex items-center justify-center p-8 min-h-[60vh]">
+          <div className="relative w-24 h-24">
+            <div className="absolute inset-0 rounded-full border-4 border-emerald-200 border-t-emerald-600 animate-spin" />
+            <div className="absolute inset-3 rounded-full bg-gradient-to-br from-emerald-50 to-green-100 flex items-center justify-center">
+              <Sprout className="w-6 h-6 text-emerald-700" />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <DashboardHeader title="Dashboard" subtitle="Welcome back! Here's your farm overview." />

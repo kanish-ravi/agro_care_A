@@ -16,6 +16,7 @@ const summarySchema = new mongoose.Schema(
         "Market Prices",
         "Crops",
         "Profit & Loss",
+        "Revenue",
         "Other",
       ],
     },
