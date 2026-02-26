@@ -98,8 +98,16 @@ const Alerts = () => {
     return (
       <div className="min-h-screen bg-background">
         <DashboardHeader title="Smart Alerts" subtitle="Stay informed with notifications" />
-        <div className="p-6 flex items-center justify-center">
-          <div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
+        <div className="flex items-center justify-center p-8 min-h-[60vh]">
+          <div className="flex flex-col items-center gap-4">
+            <div className="relative w-24 h-24">
+              <div className="absolute inset-0 rounded-full border-4 border-emerald-200 border-t-emerald-600 animate-spin" />
+              <div className="absolute inset-3 rounded-full bg-gradient-to-br from-emerald-50 to-green-100 flex items-center justify-center">
+                <Bell className="w-6 h-6 text-emerald-700" />
+              </div>
+            </div>
+            <p className="text-sm font-medium text-emerald-800">Fetching Alerts…</p>
+          </div>
         </div>
       </div>
     );

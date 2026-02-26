@@ -5,6 +5,28 @@ import fetch from "node-fetch";
 
 const router = express.Router();
 
+async function fetchWithRetry(url, options = {}, retries = 2, timeoutMs = 8000) {
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const resp = await fetch(url, { ...options, signal: controller.signal });
+      clearTimeout(timer);
+      if (!resp.ok) {
+        throw new Error(`HTTP ${resp.status}`);
+      }
+      return await resp.json();
+    } catch (err) {
+      clearTimeout(timer);
+      if (attempt === retries) {
+        console.error("CropRecommendation weather fetch failed after retries", err);
+        return null;
+      }
+    }
+  }
+  return null;
+}
+
 // Get crop recommendations with proof links
 router.post("/", authRequired, async (req, res) => {
   try {
@@ -21,10 +43,7 @@ router.post("/", authRequired, async (req, res) => {
     try {
       if (weatherApiKey) {
         const weatherUrl = `https://api.openweathermap.org/data/2.5/weather?lat=${userLat}&lon=${userLon}&appid=${weatherApiKey}&units=metric`;
-        const weatherResp = await fetch(weatherUrl);
-        if (weatherResp.ok) {
-          weatherData = await weatherResp.json();
-        }
+        weatherData = await fetchWithRetry(weatherUrl);
       }
     } catch (e) {
       console.error("Weather fetch error", e);

@@ -20,6 +20,28 @@ async function getActiveCrops(userId) {
     .populate("user", "username email location");
 }
 
+async function fetchWithRetry(url, options = {}, retries = 2, timeoutMs = 8000) {
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const resp = await fetch(url, { ...options, signal: controller.signal });
+      clearTimeout(timer);
+      if (!resp.ok) {
+        throw new Error(`HTTP ${resp.status}`);
+      }
+      return await resp.json();
+    } catch (err) {
+      clearTimeout(timer);
+      if (attempt === retries) {
+        console.error("CurrentCrop weather fetch failed after retries", err);
+        return null;
+      }
+    }
+  }
+  return null;
+}
+
 // Get user's current crop(s)
 router.get("/", authRequired, async (req, res) => {
   try {
@@ -121,19 +143,10 @@ router.get("/today", authRequired, async (req, res) => {
       return res.status(400).json({ message: "Crop location not set" });
     }
 
-    // Fetch weather from OpenWeatherMap
+    // Fetch weather from OpenWeatherMap (with retry & timeout)
     const weatherApiKey = process.env.OPENWEATHER_API_KEY || "";
     const weatherUrl = `https://api.openweathermap.org/data/2.5/weather?lat=${loc.lat}&lon=${loc.lon}&appid=${weatherApiKey}&units=metric`;
-    
-    let weatherData = null;
-    try {
-      const weatherResp = await fetch(weatherUrl);
-      if (weatherResp.ok) {
-        weatherData = await weatherResp.json();
-      }
-    } catch (e) {
-      console.error("Weather API error", e);
-    }
+    const weatherData = await fetchWithRetry(weatherUrl);
 
     const temp = weatherData?.main?.temp || 25;
     const humidity = weatherData?.main?.humidity || 60;

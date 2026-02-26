@@ -7,6 +7,28 @@ import crypto from "crypto";
 
 const router = express.Router();
 
+async function fetchWithRetry(url, options = {}, retries = 2, timeoutMs = 8000) {
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const resp = await fetch(url, { ...options, signal: controller.signal });
+      clearTimeout(timer);
+      if (!resp.ok) {
+        throw new Error(`HTTP ${resp.status}`);
+      }
+      return await resp.json();
+    } catch (err) {
+      clearTimeout(timer);
+      if (attempt === retries) {
+        console.error("Notifications weather fetch failed after retries", err);
+        return null;
+      }
+    }
+  }
+  return null;
+}
+
 function notificationId(input) {
   return crypto.createHash("sha1").update(input).digest("hex");
 }
@@ -62,15 +84,11 @@ router.get("/", authRequired, async (req, res) => {
     try {
       if (weatherApiKey) {
         const weatherUrl = `https://api.openweathermap.org/data/2.5/weather?lat=${user.location.lat}&lon=${user.location.lon}&appid=${weatherApiKey}&units=metric`;
-        const weatherResp = await fetch(weatherUrl);
-        if (weatherResp.ok) {
-          weatherData = await weatherResp.json();
-        }
+        weatherData = await fetchWithRetry(weatherUrl);
       } else {
         const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${user.location.lat}&longitude=${user.location.lon}&current_weather=true&hourly=precipitation`;
-        const weatherResp = await fetch(weatherUrl);
-        if (weatherResp.ok) {
-          const data = await weatherResp.json();
+        const data = await fetchWithRetry(weatherUrl);
+        if (data) {
           weatherData = {
             main: { temp: data.current_weather.temperature },
             weather: [{ main: "Clear" }],
@@ -114,9 +132,8 @@ router.get("/", authRequired, async (req, res) => {
         ? `https://api.openweathermap.org/data/2.5/forecast?lat=${user.location.lat}&lon=${user.location.lon}&appid=${weatherApiKey}&units=metric`
         : `https://api.open-meteo.com/v1/forecast?latitude=${user.location.lat}&longitude=${user.location.lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto`;
       
-      const forecastResp = await fetch(forecastUrl);
-      if (forecastResp.ok) {
-        const forecastData = await forecastResp.json();
+      const forecastData = await fetchWithRetry(forecastUrl);
+      if (forecastData) {
         
         // Check tomorrow's weather for alerts
         let tomorrowPrecipitation = 0;

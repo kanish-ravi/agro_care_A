@@ -13,6 +13,19 @@ import { apiPost } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import LocationPicker from "@/components/LocationPicker";
 import { CROP_OPTIONS_WITH_OTHERS } from "@/constants/crops";
+import {
+  PieChart,
+  Pie,
+  Cell,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip as ReTooltip,
+  ResponsiveContainer as ReResponsiveContainer,
+  Legend as ReLegend,
+} from "recharts";
 
 const cropOptions = CROP_OPTIONS_WITH_OTHERS;
 
@@ -49,6 +62,7 @@ const ResourcePlanning = () => {
   });
   const [expectedYield, setExpectedYield] = useState("");
   const [expectedPrice, setExpectedPrice] = useState("");
+  const [fertilizerMode, setFertilizerMode] = useState("chemical");
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -161,6 +175,33 @@ const ResourcePlanning = () => {
   const roi =
     totalInvestment > 0 ? (expectedProfit / totalInvestment) * 100 : 0;
 
+  const stageDistributionCosts = {
+    germination: totalFertilizerCost * stageDistribution.germination,
+    vegetative: totalFertilizerCost * stageDistribution.vegetative,
+    flowering: totalFertilizerCost * stageDistribution.flowering,
+    fruiting: totalFertilizerCost * stageDistribution.fruiting,
+  };
+
+  const expensePieData = [
+    { name: "Seeds", value: totalSeedsCost },
+    { name: "Fertilizers", value: totalFertilizerCost },
+    { name: "Equipment", value: totalEquipmentCost },
+    { name: "Labor", value: totalLaborCost },
+  ].filter((s) => s.value > 0);
+
+  const expenseBarData = [
+    {
+      name: "This crop",
+      Seeds: totalSeedsCost,
+      Fertilizers: totalFertilizerCost,
+      Equipment: totalEquipmentCost,
+      Labor: totalLaborCost,
+    },
+  ];
+
+  const organicFactor = fertilizerMode === "organic" ? 1.1 : 1.0;
+  const organicYieldFactor = fertilizerMode === "organic" ? 0.95 : 1.0;
+
   return (
     <div className="min-h-screen bg-background">
       <DashboardHeader title="Resource Planning" subtitle="Optimize fertilizer and irrigation for cost-effective farming" />
@@ -235,14 +276,21 @@ const ResourcePlanning = () => {
                     <div className="text-3xl font-bold">{plan.savingsPercent}%</div><div className="text-sm opacity-80">vs traditional methods</div>
                   </CardContent></Card>
                 </div>
-                <Card><CardHeader><CardTitle className="flex items-center gap-2"><Leaf className="w-5 h-5 text-primary" /> Fertilizer Recommendations</CardTitle></CardHeader><CardContent>
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Leaf className="w-5 h-5 text-primary" /> Fertilizer Recommendations
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
                   <div className="space-y-4">{plan.fertilizer.map((f, i) => (
                     <div key={i} className="p-4 rounded-xl border border-border hover:border-primary/30 transition-colors">
                       <div className="flex items-start justify-between"><div><h4 className="font-semibold text-foreground">{f.name}</h4><p className="text-sm text-muted-foreground mt-1">{f.timing}</p></div>
                       <div className="text-right"><p className="font-semibold text-foreground">{f.quantity}</p><p className="text-sm text-accent font-medium">₹{f.cost}</p></div></div>
                     </div>
                   ))}</div>
-                </CardContent></Card>
+                  </CardContent>
+                </Card>
                 <Card><CardHeader><CardTitle className="flex items-center gap-2"><Droplets className="w-5 h-5 text-info" /> Irrigation Schedule <span className="ml-auto text-sm font-normal text-success">{plan.irrigation.savings}% water savings</span></CardTitle></CardHeader><CardContent>
                   <div className="grid grid-cols-2 gap-4 mb-4">
                     <div className="p-3 rounded-lg bg-secondary/50"><p className="text-xs text-muted-foreground">Frequency</p><p className="font-medium">{plan.irrigation.frequency}</p></div>
@@ -304,6 +352,32 @@ const ResourcePlanning = () => {
                     <p className="text-xs text-muted-foreground mt-1">
                       Stage split: Germination 20%, Vegetative 40%, Flowering 30%, Fruiting 10%.
                     </p>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mt-2 text-[11px]">
+                      <div className="p-2 rounded-lg bg-secondary/60">
+                        <p className="font-medium">Germination</p>
+                        <p>₹{stageDistributionCosts.germination.toFixed(0)}</p>
+                      </div>
+                      <div className="p-2 rounded-lg bg-secondary/60">
+                        <p className="font-medium">Vegetative</p>
+                        <p>₹{stageDistributionCosts.vegetative.toFixed(0)}</p>
+                      </div>
+                      <div className="p-2 rounded-lg bg-secondary/60">
+                        <p className="font-medium">Flowering</p>
+                        <p>₹{stageDistributionCosts.flowering.toFixed(0)}</p>
+                      </div>
+                      <div className="p-2 rounded-lg bg-secondary/60">
+                        <p className="font-medium">Fruiting</p>
+                        <p>₹{stageDistributionCosts.fruiting.toFixed(0)}</p>
+                      </div>
+                    </div>
+                    <div className="mt-3 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-center justify-between">
+                      <span className="font-medium">
+                        Next fertilizer application in 5 days
+                      </span>
+                      <span className="text-[11px] text-emerald-700">
+                        Based on stage planner
+                      </span>
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
@@ -519,9 +593,129 @@ const ResourcePlanning = () => {
                           </span>{" "}
                           ({isNaN(roi) ? 0 : roi.toFixed(1)}% ROI)
                         </p>
+                        <div className="mt-2 text-[11px] text-emerald-900">
+                          <p className="font-semibold mb-1">Organic vs Chemical</p>
+                          <div className="flex items-center gap-2 mb-2">
+                            <Button
+                              type="button"
+                              variant={fertilizerMode === "chemical" ? "default" : "outline"}
+                              size="xs"
+                              onClick={() => setFertilizerMode("chemical")}
+                            >
+                              Chemical
+                            </Button>
+                            <Button
+                              type="button"
+                              variant={fertilizerMode === "organic" ? "default" : "outline"}
+                              size="xs"
+                              onClick={() => setFertilizerMode("organic")}
+                            >
+                              Organic
+                            </Button>
+                          </div>
+                          <p>
+                            Mode:{" "}
+                            <span className="font-medium">
+                              {fertilizerMode === "organic" ? "Organic inputs (higher cost, better soil health)" : "Chemical inputs (lower cost, faster response)"}
+                            </span>
+                          </p>
+                          <p>
+                            Adjusted fertilizer cost: ₹
+                            {(totalFertilizerCost * organicFactor).toFixed(0)}
+                          </p>
+                          <p>
+                            Expected yield impact:{" "}
+                            {fertilizerMode === "organic"
+                              ? "slightly lower short-term yield, improved long-term soil health."
+                              : "higher short-term yield, monitor soil health over seasons."}
+                          </p>
+                        </div>
                       </CardContent>
                     </Card>
                   </div>
+
+                  {/* Final Expense Summary with charts */}
+                  <Card className="bg-gradient-to-br from-emerald-50 via-green-50 to-emerald-100 border-emerald-200/70">
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <Calculator className="w-5 h-5 text-primary" />
+                        Expense Summary & Distribution
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="space-y-1 text-xs text-emerald-900">
+                          <p>
+                            <span className="font-semibold">Seeds:</span> ₹
+                            {totalSeedsCost.toFixed(0)}
+                          </p>
+                          <p>
+                            <span className="font-semibold">Fertilizers:</span> ₹
+                            {totalFertilizerCost.toFixed(0)}
+                          </p>
+                          <p>
+                            <span className="font-semibold">Equipment:</span> ₹
+                            {totalEquipmentCost.toFixed(0)}
+                          </p>
+                          <p>
+                            <span className="font-semibold">Labor:</span> ₹
+                            {totalLaborCost.toFixed(0)}
+                          </p>
+                          <div className="pt-2 border-t border-emerald-300/60 mt-1">
+                            <p className="text-sm font-semibold">
+                              Total Investment: ₹{totalInvestment.toFixed(0)}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="h-32">
+                          {expensePieData.length > 0 && (
+                            <ReResponsiveContainer width="100%" height="100%">
+                              <PieChart>
+                                <Pie
+                                  data={expensePieData}
+                                  dataKey="value"
+                                  nameKey="name"
+                                  cx="50%"
+                                  cy="50%"
+                                  outerRadius={50}
+                                  label
+                                >
+                                  {expensePieData.map((_, idx) => (
+                                    <Cell
+                                      key={idx}
+                                      fill={["#16a34a", "#22c55e", "#84cc16", "#65a30d"][idx % 4]}
+                                    />
+                                  ))}
+                                </Pie>
+                                <ReTooltip />
+                              </PieChart>
+                            </ReResponsiveContainer>
+                          )}
+                        </div>
+                      </div>
+                      {expensePieData.length > 0 && (
+                        <div className="h-40">
+                          <ReResponsiveContainer width="100%" height="100%">
+                            <BarChart data={expenseBarData}>
+                              <CartesianGrid strokeDasharray="3 3" stroke="#bbf7d0" />
+                              <XAxis dataKey="name" />
+                              <YAxis />
+                              <ReTooltip />
+                              <ReLegend />
+                              <Bar dataKey="Seeds" stackId="a" fill="#bbf7d0" />
+                              <Bar dataKey="Fertilizers" stackId="a" fill="#4ade80" />
+                              <Bar dataKey="Equipment" stackId="a" fill="#a3e635" />
+                              <Bar dataKey="Labor" stackId="a" fill="#65a30d" />
+                            </BarChart>
+                          </ReResponsiveContainer>
+                        </div>
+                      )}
+                      <p className="text-[11px] text-emerald-800">
+                        This summary can be reviewed alongside your Profit &amp; Loss card on the
+                        Current Crop page to understand overall investment vs. revenue.
+                      </p>
+                    </CardContent>
+                  </Card>
                 </CardContent>
               </Card>
               </>

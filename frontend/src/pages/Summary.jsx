@@ -259,6 +259,8 @@ const Summary = () => {
                     "Not specified";
 
                   const isExpanded = expandedCropId === entry.cropId;
+                  const createdAt =
+                    revenueSummary?.createdAt || cropsSummary?.createdAt || null;
 
                   return (
                     <motion.div
@@ -267,71 +269,148 @@ const Summary = () => {
                       animate={{ opacity: 1, y: 0 }}
                     >
                       <Card
-                        className="cursor-pointer hover:shadow-lg transition-all"
-                        onClick={() =>
-                          setExpandedCropId(isExpanded ? null : entry.cropId)
-                        }
+                        className={`cursor-pointer hover:shadow-xl transition-all border-0 ${
+                          status === "Completed"
+                            ? "bg-gradient-to-br from-emerald-500 via-green-500 to-emerald-700 text-emerald-50"
+                            : "bg-gradient-to-br from-amber-100 via-emerald-50 to-emerald-100"
+                        }`}
                       >
-                        <CardHeader>
-                          <div className="flex items-start justify-between gap-2">
-                            <div>
-                              <CardTitle className="text-base mb-1">
+                        <CardHeader
+                          onClick={() =>
+                            setExpandedCropId(isExpanded ? null : entry.cropId)
+                          }
+                          className="pb-3"
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="space-y-1">
+                              <CardTitle className="text-base mb-0">
                                 {cropName}
                               </CardTitle>
-                              <p className="text-xs text-muted-foreground">
-                                Final stage: <span className="capitalize">{stage}</span>
+                              {createdAt && (
+                                <p
+                                  className={`text-[11px] ${
+                                    status === "Completed"
+                                      ? "text-emerald-100/80"
+                                      : "text-emerald-900/70"
+                                  }`}
+                                >
+                                  {new Date(createdAt).toLocaleDateString("en-US", {
+                                    year: "numeric",
+                                    month: "short",
+                                    day: "numeric",
+                                  })}
+                                </p>
+                              )}
+                              <p
+                                className={`text-xs ${
+                                  status === "Completed"
+                                    ? "text-emerald-50/90"
+                                    : "text-emerald-900/80"
+                                }`}
+                              >
+                                Final stage:{" "}
+                                <span className="capitalize font-medium">
+                                  {stage}
+                                </span>
                               </p>
                             </div>
-                            <span
-                              className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${
-                                status === "Completed"
-                                  ? "bg-emerald-100 text-emerald-800"
-                                  : "bg-amber-100 text-amber-800"
-                              }`}
-                            >
-                              {status}
-                            </span>
+                            <div className="flex flex-col items-end gap-2">
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${
+                                  status === "Completed"
+                                    ? "bg-emerald-100 text-emerald-800"
+                                    : "bg-amber-100 text-amber-800"
+                                }`}
+                              >
+                                {status}
+                              </span>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className={`h-7 w-7 ${
+                                  status === "Completed"
+                                    ? "text-emerald-50 hover:text-emerald-200 hover:bg-emerald-900/20"
+                                    : "text-emerald-900 hover:bg-emerald-200/60"
+                                }`}
+                                onClick={async (e) => {
+                                  e.stopPropagation();
+                                  try {
+                                    if (cropsSummary?._id) {
+                                      await apiDelete(`/api/summary/${cropsSummary._id}`);
+                                    }
+                                    if (revenueSummary?._id) {
+                                      await apiDelete(`/api/summary/${revenueSummary._id}`);
+                                    }
+                                    toast({
+                                      title: "Deleted",
+                                      description: "Crop summaries removed successfully.",
+                                    });
+                                    loadSummaries();
+                                  } catch {
+                                    toast({
+                                      title: "Error",
+                                      description: "Failed to delete crop summaries",
+                                      variant: "destructive",
+                                    });
+                                  }
+                                }}
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </Button>
+                            </div>
                           </div>
                           {revenueSummary && typeof profit === "number" && (
-                            <div className="mt-2 text-xs text-muted-foreground">
-                              Revenue: ₹
-                              {revenueSummary.metadata.totalRevenue?.toLocaleString?.() ??
-                                revenueSummary.metadata.totalRevenue}
-                              <br />
-                              Investment: ₹
-                              {revenueSummary.metadata.totalInvestment?.toLocaleString?.() ??
-                                revenueSummary.metadata.totalInvestment}
-                              <br />
-                              Profit/Loss:{" "}
-                              <span
-                                className={
-                                  profit > 0
-                                    ? "text-emerald-700"
-                                    : profit < 0
-                                    ? "text-red-600"
-                                    : "text-slate-700"
-                                }
-                              >
-                                ₹{profit.toLocaleString?.() ?? profit}
-                              </span>
+                            <div
+                              className={`mt-3 text-xs space-y-1 ${
+                                status === "Completed"
+                                  ? "text-emerald-50/90"
+                                  : "text-emerald-900/80"
+                              }`}
+                            >
+                              <p>
+                                <span className="font-semibold">Total revenue:</span> ₹
+                                {revenueSummary.metadata.totalRevenue?.toLocaleString?.() ??
+                                  revenueSummary.metadata.totalRevenue}
+                              </p>
+                              <p>
+                                <span className="font-semibold">Total investment:</span> ₹
+                                {revenueSummary.metadata.totalInvestment?.toLocaleString?.() ??
+                                  revenueSummary.metadata.totalInvestment}
+                              </p>
+                              <p>
+                                <span className="font-semibold">Profit / Loss:</span>{" "}
+                                <span
+                                  className={
+                                    profit > 0
+                                      ? "text-emerald-200 font-semibold"
+                                      : profit < 0
+                                      ? "text-rose-200 font-semibold"
+                                      : "font-semibold"
+                                  }
+                                >
+                                  ₹{profit.toLocaleString?.() ?? profit}
+                                </span>
+                              </p>
                             </div>
                           )}
                         </CardHeader>
                         {isExpanded && (
-                          <CardContent className="border-t pt-3 space-y-3 text-xs text-muted-foreground whitespace-pre-wrap">
+                          <CardContent
+                            className={`border-t pt-3 space-y-3 text-xs whitespace-pre-wrap ${
+                              status === "Completed"
+                                ? "border-emerald-300/40 text-emerald-50/90"
+                                : "border-emerald-500/40 text-emerald-900/80"
+                            }`}
+                          >
                             {cropsSummary && (
                               <div>
-                                <p className="font-semibold text-foreground mb-1">
-                                  Crop details
-                                </p>
+                                <p className="font-semibold mb-1">Crop details</p>
                                 <p>{cropsSummary.content}</p>
                               </div>
                             )}
                             {revenueSummary && (
                               <div>
-                                <p className="font-semibold text-foreground mb-1">
-                                  Revenue details
-                                </p>
+                                <p className="font-semibold mb-1">Revenue details</p>
                                 <p>{revenueSummary.content}</p>
                               </div>
                             )}

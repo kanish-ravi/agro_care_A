@@ -13,15 +13,18 @@ import {
   Calculator,
   ExternalLink,
 } from "lucide-react";
- import {
-   LineChart,
-   Line,
-   XAxis,
-   YAxis,
-   CartesianGrid,
-   Tooltip,
-   ResponsiveContainer,
- } from "recharts";
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  Legend,
+} from "recharts";
  
 const mockPrices = [
   {
@@ -30,7 +33,7 @@ const mockPrices = [
     unit: "₹/quantity",
     change: 3.2,
     trend: "up",
-    priceHistory: [
+    weeklyHistory: [
       { day: "Mon", price: 2380 },
       { day: "Tue", price: 2410 },
       { day: "Wed", price: 2395 },
@@ -50,7 +53,7 @@ const mockPrices = [
     unit: "₹/quantity",
     change: -1.5,
     trend: "down",
-    priceHistory: [
+    weeklyHistory: [
       { day: "Mon", price: 3250 },
       { day: "Tue", price: 3240 },
       { day: "Wed", price: 3220 },
@@ -70,7 +73,7 @@ const mockPrices = [
     unit: "₹/quantity",
     change: 2.8,
     trend: "up",
-    priceHistory: [
+    weeklyHistory: [
       { day: "Mon", price: 1800 },
       { day: "Tue", price: 1820 },
       { day: "Wed", price: 1835 },
@@ -90,7 +93,7 @@ const mockPrices = [
     unit: "₹/quantity",
     change: 4.5,
     trend: "up",
-    priceHistory: [
+    weeklyHistory: [
       { day: "Mon", price: 6220 },
       { day: "Tue", price: 6300 },
       { day: "Wed", price: 6380 },
@@ -110,7 +113,7 @@ const mockPrices = [
     unit: "₹/quantity",
     change: 0.5,
     trend: "up",
-    priceHistory: [
+    weeklyHistory: [
       { day: "Mon", price: 348 },
       { day: "Tue", price: 348 },
       { day: "Wed", price: 349 },
@@ -130,7 +133,7 @@ const mockPrices = [
     unit: "₹/quantity",
     change: -2.1,
     trend: "down",
-    priceHistory: [
+    weeklyHistory: [
       { day: "Mon", price: 4900 },
       { day: "Tue", price: 4880 },
       { day: "Wed", price: 4850 },
@@ -150,7 +153,7 @@ const mockPrices = [
     unit: "₹/quantity",
     change: 1.8,
     trend: "up",
-    priceHistory: [
+    weeklyHistory: [
       { day: "Mon", price: 1720 },
       { day: "Tue", price: 1740 },
       { day: "Wed", price: 1760 },
@@ -169,7 +172,7 @@ const mockPrices = [
     unit: "₹/quantity",
     change: -0.8,
     trend: "down",
-    priceHistory: [
+    weeklyHistory: [
       { day: "Mon", price: 1420 },
       { day: "Tue", price: 1415 },
       { day: "Wed", price: 1410 },
@@ -187,7 +190,7 @@ const mockPrices = [
     unit: "₹/quantity",
     change: 2.3,
     trend: "up",
-    priceHistory: [
+    weeklyHistory: [
       { day: "Mon", price: 1540 },
       { day: "Tue", price: 1560 },
       { day: "Wed", price: 1580 },
@@ -205,7 +208,7 @@ const mockPrices = [
     unit: "₹/quantity",
     change: 3.5,
     trend: "up",
-    priceHistory: [
+    weeklyHistory: [
       { day: "Mon", price: 7000 },
       { day: "Tue", price: 7050 },
       { day: "Wed", price: 7100 },
@@ -313,13 +316,13 @@ const mockPrices = [
              transition={{ duration: 0.5, delay: 0.2 }}
              className="lg:col-span-2 space-y-6"
            >
-             {/* Price Chart */}
+            {/* Weekly Line Chart */}
              {selectedCrop && (
                <Card>
                  <CardHeader>
                    <div className="flex items-center justify-between">
                      <CardTitle className="text-lg">
-                       {selectedCrop.name} Price Trend
+                      {selectedCrop.name} Weekly Price Trend
                      </CardTitle>
                      <div
                        className={`flex items-center gap-1 px-3 py-1 rounded-full ${
@@ -343,7 +346,7 @@ const mockPrices = [
                  <CardContent>
                    <div className="h-64">
                      <ResponsiveContainer width="100%" height="100%">
-                       <LineChart data={selectedCrop.priceHistory}>
+                      <LineChart data={selectedCrop.weeklyHistory}>
                          <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
                          <XAxis dataKey="day" stroke="#9CA3AF" fontSize={12} />
                          <YAxis stroke="#9CA3AF" fontSize={12} />
@@ -355,13 +358,14 @@ const mockPrices = [
                            }}
                            formatter={(value) => [`₹${value}`, "Price"]}
                          />
-                         <Line
+                        <Line
                            type="monotone"
                            dataKey="price"
                            stroke={selectedCrop.trend === "up" ? "#16A34A" : "#DC2626"}
                            strokeWidth={3}
                            dot={{ fill: selectedCrop.trend === "up" ? "#16A34A" : "#DC2626" }}
                          />
+                        <Legend />
                        </LineChart>
                      </ResponsiveContainer>
                   </div>
@@ -384,6 +388,48 @@ const mockPrices = [
                       </div>
                     </div>
                   )}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Monthly Bar Chart */}
+            {selectedCrop && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">
+                    {selectedCrop.name} Monthly Price Trend
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="h-64">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={selectedCrop.monthlyHistory || []}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
+                        <XAxis dataKey="month" stroke="#9CA3AF" fontSize={12} />
+                        <YAxis stroke="#9CA3AF" fontSize={12} />
+                        <Tooltip
+                          contentStyle={{
+                            backgroundColor: "#fff",
+                            border: "1px solid #E5E7EB",
+                            borderRadius: "8px",
+                          }}
+                          formatter={(value) => [`₹${value}`, "Price"]}
+                        />
+                        <Legend />
+                        <Bar
+                          dataKey="price"
+                          fill="url(#priceGradient)"
+                          radius={[6, 6, 0, 0]}
+                        />
+                        <defs>
+                          <linearGradient id="priceGradient" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="#22c55e" />
+                            <stop offset="100%" stopColor="#eab308" />
+                          </linearGradient>
+                        </defs>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
                 </CardContent>
               </Card>
             )}

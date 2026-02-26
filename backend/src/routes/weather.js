@@ -5,6 +5,28 @@ import User from "../models/User.js";
 
 const router = express.Router();
 
+async function fetchWithRetry(url, options = {}, retries = 2, timeoutMs = 8000) {
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const resp = await fetch(url, { ...options, signal: controller.signal });
+      clearTimeout(timer);
+      if (!resp.ok) {
+        throw new Error(`HTTP ${resp.status}`);
+      }
+      return await resp.json();
+    } catch (err) {
+      clearTimeout(timer);
+      if (attempt === retries) {
+        console.error("Weather fetch failed after retries", err);
+        return null;
+      }
+    }
+  }
+  return null;
+}
+
 router.get("/today", authRequired, async (req, res) => {
   try {
     const user = await User.findById(req.user.id);
@@ -17,8 +39,12 @@ router.get("/today", authRequired, async (req, res) => {
     if (!weatherApiKey) {
       // Fallback to Open-Meteo (no API key needed)
       const url = `https://api.open-meteo.com/v1/forecast?latitude=${user.location.lat}&longitude=${user.location.lon}&current_weather=true&hourly=temperature_2m,relativehumidity_2m,precipitation`;
-      const resp = await fetch(url);
-      const data = await resp.json();
+      const data = await fetchWithRetry(url);
+      if (!data) {
+        return res
+          .status(503)
+          .json({ message: "Weather data temporarily unavailable." });
+      }
 
       const current = data.current_weather || {};
       res.json({
@@ -35,13 +61,12 @@ router.get("/today", authRequired, async (req, res) => {
 
     // Use OpenWeatherMap if API key is available
     const url = `https://api.openweathermap.org/data/2.5/weather?lat=${user.location.lat}&lon=${user.location.lon}&appid=${weatherApiKey}&units=metric`;
-    const resp = await fetch(url);
-    
-    if (!resp.ok) {
-      throw new Error("Weather API error");
+    const data = await fetchWithRetry(url);
+    if (!data) {
+      return res
+        .status(503)
+        .json({ message: "Weather data temporarily unavailable." });
     }
-
-    const data = await resp.json();
     res.json({
       location: user.location.name || `${user.location.city || ""}, ${user.location.state || ""}`,
       temperature: data.main.temp,
@@ -54,7 +79,9 @@ router.get("/today", authRequired, async (req, res) => {
     });
   } catch (e) {
     console.error("Weather error", e);
-    res.status(500).json({ message: "Weather fetch failed" });
+    res
+      .status(500)
+      .json({ message: "Weather data temporarily unavailable." });
   }
 });
 
@@ -71,8 +98,12 @@ router.get("/forecast", authRequired, async (req, res) => {
     if (!weatherApiKey) {
       // Fallback to Open-Meteo
       const url = `https://api.open-meteo.com/v1/forecast?latitude=${user.location.lat}&longitude=${user.location.lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,weathercode&timezone=auto`;
-      const resp = await fetch(url);
-      const data = await resp.json();
+      const data = await fetchWithRetry(url);
+      if (!data) {
+        return res
+          .status(503)
+          .json({ message: "Weather data temporarily unavailable." });
+      }
 
       const forecast = (data.daily?.time || []).slice(0, 5).map((date, i) => ({
         date,
@@ -88,13 +119,12 @@ router.get("/forecast", authRequired, async (req, res) => {
 
     // Use OpenWeatherMap
     const url = `https://api.openweathermap.org/data/2.5/forecast?lat=${user.location.lat}&lon=${user.location.lon}&appid=${weatherApiKey}&units=metric`;
-    const resp = await fetch(url);
-    
-    if (!resp.ok) {
-      throw new Error("Weather API error");
+    const data = await fetchWithRetry(url);
+    if (!data) {
+      return res
+        .status(503)
+        .json({ message: "Weather data temporarily unavailable." });
     }
-
-    const data = await resp.json();
     const forecast = [];
     const dailyData = {};
 
@@ -128,7 +158,9 @@ router.get("/forecast", authRequired, async (req, res) => {
     res.json({ forecast });
   } catch (e) {
     console.error("Forecast error", e);
-    res.status(500).json({ message: "Forecast fetch failed" });
+    res
+      .status(500)
+      .json({ message: "Weather data temporarily unavailable." });
   }
 });
 
