@@ -44,7 +44,9 @@ const YieldPrediction = () => {
       const payload = {
         ...formData,
         cropType: cropNameToUse,
-        location: location?.name || "",
+        locationName: location?.name || "",
+        lat: location?.lat || null,
+        lon: location?.lon || null,
       };
       const data = await apiPost("/api/ai/crop-advisor", { type: "yield-prediction", data: payload });
       setResult(data);

@@ -77,7 +77,9 @@ const ResourcePlanning = () => {
       const payload = {
         ...formData,
         cropType: cropNameToUse,
-        location: location?.name || "",
+        locationName: location?.name || "",
+        lat: location?.lat || null,
+        lon: location?.lon || null,
       };
       const data = await apiPost("/api/ai/crop-advisor", { type: "resource-planning", data: payload });
       setPlan(data);
@@ -300,7 +302,7 @@ const ResourcePlanning = () => {
                     <div key={i} className="flex items-center gap-3 text-sm"><CheckCircle className="w-4 h-4 text-success flex-shrink-0" /><span className="text-muted-foreground">{s}</span></div>
                   ))}</div>
                 </CardContent></Card>
-              <Card>
+              <Card className="w-full max-w-[980px] mx-auto">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <Calculator className="w-5 h-5 text-primary" />
@@ -594,24 +596,32 @@ const ResourcePlanning = () => {
                           ({isNaN(roi) ? 0 : roi.toFixed(1)}% ROI)
                         </p>
                         <div className="mt-2 text-[11px] text-emerald-900">
-                          <p className="font-semibold mb-1">Organic vs Chemical</p>
-                          <div className="flex items-center gap-2 mb-2">
-                            <Button
-                              type="button"
-                              variant={fertilizerMode === "chemical" ? "default" : "outline"}
-                              size="xs"
-                              onClick={() => setFertilizerMode("chemical")}
-                            >
-                              Chemical
-                            </Button>
-                            <Button
-                              type="button"
-                              variant={fertilizerMode === "organic" ? "default" : "outline"}
-                              size="xs"
-                              onClick={() => setFertilizerMode("organic")}
-                            >
-                              Organic
-                            </Button>
+                          <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
+                            <p className="font-semibold">Organic vs Chemical</p>
+                            <div className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 p-1">
+                              <button
+                                type="button"
+                                onClick={() => setFertilizerMode("chemical")}
+                                className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-all ${
+                                  fertilizerMode === "chemical"
+                                    ? "bg-emerald-700 text-white shadow"
+                                    : "text-emerald-900 hover:bg-emerald-100"
+                                }`}
+                              >
+                                Chemical
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setFertilizerMode("organic")}
+                                className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-all ${
+                                  fertilizerMode === "organic"
+                                    ? "bg-amber-500 text-amber-950 shadow"
+                                    : "text-emerald-900 hover:bg-emerald-100"
+                                }`}
+                              >
+                                Organic
+                              </button>
+                            </div>
                           </div>
                           <p>
                             Mode:{" "}

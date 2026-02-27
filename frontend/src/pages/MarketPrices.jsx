@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
  import { motion } from "framer-motion";
  import DashboardHeader from "@/components/dashboard/DashboardHeader";
  import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -26,6 +26,25 @@ import {
   Legend,
 } from "recharts";
  
+const makeWeeklyHistory = (price, trendSeed = 1) => {
+  // Always 7 points so the chart never renders blank.
+  const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const drift = (trendSeed % 2 === 0 ? -1 : 1) * (8 + (trendSeed % 7));
+  return days.map((day, i) => ({
+    day,
+    price: Math.round(price + drift * (i - 6) + (Math.sin(i + trendSeed) * 10)),
+  }));
+};
+
+const makeMonthlyHistory = (price, seed = 1) => {
+  const months = ["Aug", "Sep", "Oct", "Nov", "Dec", "Jan"];
+  const base = price * (0.86 + (seed % 7) * 0.01);
+  return months.map((month, i) => ({
+    month,
+    price: Math.round(base + i * (price * 0.03) + Math.cos(i + seed) * (price * 0.01)),
+  }));
+};
+
 const mockPrices = [
   {
     name: "Wheat",
@@ -33,13 +52,8 @@ const mockPrices = [
     unit: "₹/quantity",
     change: 3.2,
     trend: "up",
-    weeklyHistory: [
-      { day: "Mon", price: 2380 },
-      { day: "Tue", price: 2410 },
-      { day: "Wed", price: 2395 },
-      { day: "Thu", price: 2430 },
-      { day: "Fri", price: 2450 },
-    ],
+    weeklyHistory: makeWeeklyHistory(2450, 11),
+    monthlyHistory: makeMonthlyHistory(2450, 11),
     proofLinks: [
       "https://en.wikipedia.org/wiki/Wheat",
       "https://www.fao.org/wheat/en/",
@@ -53,13 +67,8 @@ const mockPrices = [
     unit: "₹/quantity",
     change: -1.5,
     trend: "down",
-    weeklyHistory: [
-      { day: "Mon", price: 3250 },
-      { day: "Tue", price: 3240 },
-      { day: "Wed", price: 3220 },
-      { day: "Thu", price: 3210 },
-      { day: "Fri", price: 3200 },
-    ],
+    weeklyHistory: makeWeeklyHistory(3200, 12),
+    monthlyHistory: makeMonthlyHistory(3200, 12),
     proofLinks: [
       "https://en.wikipedia.org/wiki/Rice",
       "https://www.fao.org/rice/en/",
@@ -73,13 +82,8 @@ const mockPrices = [
     unit: "₹/quantity",
     change: 2.8,
     trend: "up",
-    weeklyHistory: [
-      { day: "Mon", price: 1800 },
-      { day: "Tue", price: 1820 },
-      { day: "Wed", price: 1835 },
-      { day: "Thu", price: 1840 },
-      { day: "Fri", price: 1850 },
-    ],
+    weeklyHistory: makeWeeklyHistory(1850, 13),
+    monthlyHistory: makeMonthlyHistory(1850, 13),
     proofLinks: [
       "https://en.wikipedia.org/wiki/Maize",
       "https://www.fao.org/maize/en/",
@@ -229,6 +233,18 @@ const mockPrices = [
    const filteredPrices = mockPrices.filter((crop) =>
      crop.name.toLowerCase().includes(searchQuery.toLowerCase())
    );
+
+  const chartCrop = {
+    ...selectedCrop,
+    weeklyHistory:
+      selectedCrop?.weeklyHistory?.length > 0
+        ? selectedCrop.weeklyHistory
+        : makeWeeklyHistory(selectedCrop?.price || 0, (selectedCrop?.name || "").length || 1),
+    monthlyHistory:
+      selectedCrop?.monthlyHistory?.length > 0
+        ? selectedCrop.monthlyHistory
+        : makeMonthlyHistory(selectedCrop?.price || 0, (selectedCrop?.name || "").length || 1),
+  };
  
    return (
      <div className="min-h-screen bg-background">
@@ -317,28 +333,28 @@ const mockPrices = [
              className="lg:col-span-2 space-y-6"
            >
             {/* Weekly Line Chart */}
-             {selectedCrop && (
+             {chartCrop && (
                <Card>
                  <CardHeader>
                    <div className="flex items-center justify-between">
-                     <CardTitle className="text-lg">
-                      {selectedCrop.name} Weekly Price Trend
-                     </CardTitle>
+                    <CardTitle className="text-lg">
+                      {chartCrop.name} Weekly Price Trend
+                    </CardTitle>
                      <div
                        className={`flex items-center gap-1 px-3 py-1 rounded-full ${
-                         selectedCrop.trend === "up"
+                        chartCrop.trend === "up"
                            ? "bg-success/10 text-success"
                            : "bg-destructive/10 text-destructive"
                        }`}
                      >
-                       {selectedCrop.trend === "up" ? (
+                      {chartCrop.trend === "up" ? (
                          <TrendingUp className="w-4 h-4" />
                        ) : (
                          <TrendingDown className="w-4 h-4" />
                        )}
                        <span className="text-sm font-medium">
-                         {selectedCrop.change > 0 ? "+" : ""}
-                         {selectedCrop.change}% this week
+                        {chartCrop.change > 0 ? "+" : ""}
+                        {chartCrop.change}% this week
                        </span>
                      </div>
                    </div>
@@ -346,7 +362,7 @@ const mockPrices = [
                  <CardContent>
                    <div className="h-64">
                      <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={selectedCrop.weeklyHistory}>
+                      <LineChart data={chartCrop.weeklyHistory}>
                          <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
                          <XAxis dataKey="day" stroke="#9CA3AF" fontSize={12} />
                          <YAxis stroke="#9CA3AF" fontSize={12} />
@@ -361,19 +377,19 @@ const mockPrices = [
                         <Line
                            type="monotone"
                            dataKey="price"
-                           stroke={selectedCrop.trend === "up" ? "#16A34A" : "#DC2626"}
+                          stroke={chartCrop.trend === "up" ? "#16A34A" : "#DC2626"}
                            strokeWidth={3}
-                           dot={{ fill: selectedCrop.trend === "up" ? "#16A34A" : "#DC2626" }}
+                          dot={{ fill: chartCrop.trend === "up" ? "#16A34A" : "#DC2626" }}
                          />
                         <Legend />
                        </LineChart>
                      </ResponsiveContainer>
                   </div>
-                  {selectedCrop.proofLinks && selectedCrop.proofLinks.length > 0 && (
+                  {chartCrop.proofLinks && chartCrop.proofLinks.length > 0 && (
                     <div className="px-6 pb-6">
                       <p className="text-xs font-medium text-muted-foreground mb-2">Proof Links:</p>
                       <div className="flex flex-wrap gap-2">
-                        {selectedCrop.proofLinks.map((link, i) => (
+                        {chartCrop.proofLinks.map((link, i) => (
                           <a
                             key={i}
                             href={link}
@@ -393,17 +409,17 @@ const mockPrices = [
             )}
 
             {/* Monthly Bar Chart */}
-            {selectedCrop && (
+            {chartCrop && (
               <Card>
                 <CardHeader>
                   <CardTitle className="text-lg">
-                    {selectedCrop.name} Monthly Price Trend
+                    {chartCrop.name} Monthly Price Trend
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="h-64">
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={selectedCrop.monthlyHistory || []}>
+                      <BarChart data={chartCrop.monthlyHistory || []}>
                         <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
                         <XAxis dataKey="month" stroke="#9CA3AF" fontSize={12} />
                         <YAxis stroke="#9CA3AF" fontSize={12} />

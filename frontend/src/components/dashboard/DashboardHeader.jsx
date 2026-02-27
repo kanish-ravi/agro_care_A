@@ -113,7 +113,7 @@ const DashboardHeader = ({ title, subtitle }) => {
                <DropdownMenuLabel>My Account</DropdownMenuLabel>
                <DropdownMenuSeparator />
                <DropdownMenuItem onClick={() => navigate("/dashboard/profile")}>Profile</DropdownMenuItem>
-               <DropdownMenuItem>Settings</DropdownMenuItem>
+               <DropdownMenuItem onClick={() => navigate("/dashboard/settings")}>Settings</DropdownMenuItem>
                <DropdownMenuItem
                  onClick={() => {
                    window.dispatchEvent(new CustomEvent("agrocare:open-chatbot"));

@@ -11,6 +11,7 @@ import notificationRoutes from "./routes/notifications.js";
 import cropRecommendationRoutes from "./routes/cropRecommendation.js";
 import profileRoutes from "./routes/profile.js";
 import summaryRoutes from "./routes/summary.js";
+import reviewsRoutes from "./routes/reviews.js";
 
 dotenv.config();
 
@@ -23,7 +24,21 @@ app.use(
   }),
 );
 
-app.use(express.json());
+// Increase JSON payload limit (leaf images, AI requests)
+app.use(express.json({ limit: "12mb" }));
+app.use(express.urlencoded({ extended: true, limit: "12mb" }));
+
+// Fast-fail API calls when DB is unavailable (prevents long timeouts + noisy logs)
+app.use((req, res, next) => {
+  if (!req.path.startsWith("/api")) return next();
+  if (req.path === "/api/health") return next();
+
+  const ready = mongoose.connection.readyState === 1;
+  if (!ready) {
+    return res.status(503).json({ message: "Database temporarily unavailable. Please try again." });
+  }
+  next();
+});
 
 app.use("/api/auth", authRoutes);
 app.use("/api/weather", weatherRoutes);
@@ -33,6 +48,7 @@ app.use("/api/notifications", notificationRoutes);
 app.use("/api/crop-recommendation", cropRecommendationRoutes);
 app.use("/api/profile", profileRoutes);
 app.use("/api/summary", summaryRoutes);
+app.use("/api/reviews", reviewsRoutes);
 
 app.get("/api/health", (_req, res) => {
   const mongoStatus = mongoose.connection.readyState === 1 ? "connected" : "disconnected";
@@ -41,6 +57,14 @@ app.get("/api/health", (_req, res) => {
     mongodb: mongoStatus,
     timestamp: new Date().toISOString()
   });
+});
+
+// Handle large payload errors cleanly
+app.use((err, _req, res, next) => {
+  if (err?.type === "entity.too.large") {
+    return res.status(413).json({ message: "Payload too large. Please upload a smaller image/file." });
+  }
+  next(err);
 });
 
 const MONGO_URI = process.env.MONGO_URI;

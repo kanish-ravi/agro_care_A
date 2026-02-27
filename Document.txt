@@ -1,0 +1,271 @@
+AGROCARE AI — END‑TO‑END PROJECT DOCUMENTATION
+==============================================
+
+Last updated: 2026-02-17
+
+
+1) PROJECT OVERVIEW
+------------------
+AgroCare AI is an AgriTech web platform that helps farmers plan cultivation, monitor crops, and make data‑driven decisions using:
+- Location + weather based guidance
+- Smart Alerts (read / dismiss persistence)
+- Current Crop multi‑land tracking (2–3 crops)
+- Market price trends and profit estimation
+- AI‑style modules with unique outputs per input
+
+Objective
+- Provide a farmer‑friendly, demo‑ready system that looks professional and works reliably.
+
+Target Users
+- Farmers: plan crops, track cultivation stages, manage costs and alerts
+- Agriculture students: learn crop lifecycle stages, disease basics, resource scheduling
+- Analysts: compare crops, review trends, explore risk/yield dynamics
+
+
+2) COMPLETE FEATURES LIST (What the system provides)
+---------------------------------------------------
+Frontend (React + Tailwind + Shadcn UI)
+- Dashboard
+  - Weather, location and quick farm insights
+  - Green themed loaders while data loads
+- Current Crop (Multi‑crop: up to 3 active)
+  - Start cultivation, stage updates, completion with Profit/Loss + Revenue Summary
+  - Crop lifecycle stages with horizontally scrollable images
+  - Ongoing badge and an Ongoing details overlay (daily logs + alerts + stage progress)
+  - Green loader before showing the full page
+- Crop Suitability
+  - Location picker + soil type + season + preferred crop
+  - Recommendations with scores and proof links
+  - Auto‑save summary
+- Crop Risk Assessment
+  - Weather‑aware risk scoring (Low/Medium/High) and recommendations
+  - Auto‑save summary
+- Yield Prediction
+  - Unique yield and loss factors per crop/location/inputs
+  - Charts (comparison + loss factors)
+  - Auto‑save summary
+- Resource Planning
+  - AI resource plan (unique per crop/location/inputs)
+  - Fertilizer + equipment cost planner
+  - Stage cost distribution (20/40/30/10)
+  - Organic vs Chemical segmented toggle
+  - Expense breakdown with Pie/Bar charts
+  - Cost prediction before cultivation (expected revenue/profit/ROI)
+  - Auto‑save summary
+- Disease Detection (Image based)
+  - Upload leaf image (base64) and get disease/severity/confidence + treatment steps
+  - Auto‑save summary
+- Smart Alerts
+  - Navbar icon shows real unread count
+  - Alerts page supports Mark as Read + Cancel (dismiss) permanently
+  - Harvest reminders (7 days and 3 days before harvest)
+- Market Prices
+  - Search crops
+  - Weekly line chart + Monthly bar chart (month‑wise)
+  - Unit naming standardized to “Quantities”
+- Saved Summaries
+  - Loader centered
+  - Top 6 main summaries with View more/View less
+  - Current Crop + Revenue section grouped and deletable
+- Reviews System (New)
+  - Add review from Dashboard → Settings
+  - Reviews stored in MongoDB and displayed on Home page permanently
+  - Delete your own review
+- Chatbot
+  - Help Center opens chatbot with greeting “Please tell your queries.”
+
+Backend (Node.js + Express + MongoDB/Mongoose)
+- JWT authentication
+- Summary CRUD with upsertKey (prevents duplicates for specific entities like Revenue per crop)
+- Robust external API handling with retries and timeouts for weather calls
+- Smart notifications with persistent read/dismiss state
+- Reviews API (GET public + POST/DELETE authenticated)
+- Larger JSON payload support (images/AI requests) with clean 413 error handling
+- DB‑down fast‑fail 503 response (prevents long hangs and repeated timeouts)
+
+
+3) ALGORITHMS USED (Clear Explanation)
+-------------------------------------
+
+3.1 Yield Prediction (Unique Output Model)
+Inputs
+- cropType, fieldSize (hectares), stage, lat/lon (location), sowingDate (optional)
+- current weather snapshot (temperature, rainfall, humidity, wind) from Open‑Meteo
+
+Processing Logic (simplified model)
+- Baseline yield for each crop in “Quantities per hectare”
+- Apply weather response curves:
+  - Temperature penalty: distance from 27°C reduces yield
+  - Rain penalty: heavy rainfall reduces yield (waterlogging risk)
+  - Humidity penalty: high humidity increases disease pressure
+- Apply stage adjustment + small seeded randomness for uniqueness
+
+Outputs
+- expectedYield (in “quantities”), yieldUnit: “quantities”
+- lossPercentage (5–40%)
+- lossReasons (top 3 factors with impact %)
+- comparison chart values (“Expected” vs “Typical”)
+
+3.2 Risk Assessment (Weather‑Based Risk Score)
+Inputs
+- cropType, sowingDate, lat/lon
+- current weather snapshot
+
+Processing Logic
+- Score is built from humidity, rainfall, temperature extremes, wind speed
+- Level derived from score:
+  - <35 Low, 35–64 Medium, >=65 High
+
+Outputs
+- level, score
+- weather block (temp, humidity, rainfall, wind)
+- risk factors + recommendations
+
+3.3 Resource Planning (Fertilizer + Irrigation)
+Inputs
+- cropType, fieldSize, soilType, growthStage, location (lat/lon)
+
+Processing Logic
+- Crop‑based fertilizer baseline quantities
+- Compute totals based on fieldSize and assign realistic cost ranges
+- Irrigation schedule based on soilType and growthStage
+- Savings percent generated uniquely from seeded model
+
+Outputs
+- totalCost, savingsPercent
+- fertilizer list (name, quantity, timing, cost)
+- irrigation plan (frequency, amount, savings, schedule)
+
+3.4 Profit/Loss Formula (Used in Current Crop completion + planning)
+- Profit = Total Revenue − Total Investment
+- ROI% = (Profit / Investment) × 100  (when Investment > 0)
+
+3.5 Disease Detection (Image‑Based Unique Output)
+Inputs
+- imageBase64 (leaf image)
+- cropType
+
+Processing Logic
+- Create a stable hash of imageBase64
+- Use hashed seed to select a probable disease from a crop‑specific disease pool
+- Severity and confidence are generated deterministically from the hash
+
+Outputs
+- disease, severity, confidence
+- cause, prevention checklist, treatment checklist
+
+
+4) HOW RESULTS MATCH REAL‑TIME DATA
+----------------------------------
+Weather Integration
+- Uses Open‑Meteo current_weather (free) for:
+  - Risk assessment scoring
+  - Yield adjustments
+  - Alerts generation logic (rain/heat/wind related messaging)
+
+Market Price Data
+- Demo uses curated datasets and month‑wise history arrays to ensure the graphs always render.
+- (Optional future) Replace mock prices with real market price API integration.
+
+Location‑Based Logic
+- LocationPicker captures lat/lon + readable place name.
+- Most predictive modules send lat/lon to backend for weather‑aware outputs.
+
+Data Persistence Accuracy
+- Current Crop + Revenue + Summaries are saved per user in MongoDB.
+- Notifications read/dismiss states are saved in the user document.
+
+
+5) SYSTEM ARCHITECTURE
+----------------------
+
+Frontend
+- React (Vite)
+- React Router
+- Tailwind + Shadcn UI components
+- Recharts for charts
+- Context API for authentication
+- Central API client `frontend/src/lib/api.js` for auth headers + global 401 handling
+
+Backend
+- Node.js + Express
+- Mongoose (MongoDB)
+- JWT auth middleware
+- Routes:
+  - /api/auth
+  - /api/current-crop
+  - /api/weather
+  - /api/notifications
+  - /api/summary
+  - /api/ai
+  - /api/reviews
+
+Database (MongoDB)
+- Users: auth + location + notification read/dismiss arrays
+- CurrentCrop: multi‑crop documents per user
+- Summary: saved outputs for all modules + “Revenue”
+- Review: user reviews for the home page
+
+Data Flow (high level)
+- User enters data in frontend → API call → backend validates → DB read/write → response to UI
+- Some pages auto‑save summaries after success
+- Alerts and notification count update via polling + custom events
+
+
+6) MULTI‑LANGUAGE IMPLEMENTATION (Status)
+----------------------------------------
+Current status
+- Language dropdown UI exists in the dashboard header.
+
+Recommended implementation (future)
+- Introduce LanguageContext + translation dictionary (English/Tamil/Hindi)
+- Wrap UI text in a `t("key")` helper
+- Store selected language in localStorage and user profile
+
+
+7) USE CASE EXAMPLES
+--------------------
+Use Case 1: Farmer planning seasonal crop
+- Open Crop Suitability → choose location/soil/season → get recommendations with scores and proof links.
+
+Use Case 2: Farmer managing multiple lands
+- Open Current Crop → Add Crop for each land → track stage + weather + alerts separately.
+
+Use Case 3: Farmer predicting profit before harvest
+- Open Resource Planning → enter costs + expected yield/price → view expected profit and ROI.
+
+Use Case 4: Student learning crop lifecycle
+- Open Current Crop → view lifecycle stage cards and crop‑specific stage images with horizontal scrolling.
+
+
+8) FUTURE ENHANCEMENTS
+----------------------
+- AI irrigation recommendations based on forecast + soil moisture
+- Government schemes integration
+- Marketplace integration for inputs and buyers
+- IoT sensors integration (soil moisture, pH, weather station)
+- Mobile app version (React Native / Flutter)
+- Replace demo market price history with a real market API + caching
+- Full multilingual translation system across all UI
+- Optional external AI providers (OpenAI/Gemini/HuggingFace) for richer outputs
+
+
+9) SOCIAL IMPACT & BENEFITS
+---------------------------
+- Helps farmers reduce loss through earlier risk detection and alerts
+- Improves productivity via stage‑wise planning and cost tracking
+- Enables data‑driven decisions using location/weather context
+- Improves learning and awareness via lifecycle and disease guidance
+
+
+10) CONCLUSION
+--------------
+AgroCare AI provides a complete demo‑ready AgriTech workflow:
+- Track cultivation across multiple lands
+- Receive weather‑aware risk/yield/resource insights
+- Store and review everything in Summaries
+- Manage alerts with real unread counts and permanent dismiss/read state
+- Showcase authentic user reviews on the landing page
+
+The system is designed to be scalable, farmer‑friendly, and easy to extend with advanced AI providers and real market data APIs.
+

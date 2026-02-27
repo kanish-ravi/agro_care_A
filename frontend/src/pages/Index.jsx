@@ -3,6 +3,7 @@
  import FeaturesSection from "@/components/landing/FeaturesSection";
  import ModulesSection from "@/components/landing/ModulesSection";
  import HowItWorksSection from "@/components/landing/HowItWorksSection";
+import ReviewsSection from "@/components/landing/ReviewsSection";
  import CTASection from "@/components/landing/CTASection";
  import Footer from "@/components/landing/Footer";
  
@@ -15,6 +16,7 @@
          <FeaturesSection />
          <ModulesSection />
          <HowItWorksSection />
+         <ReviewsSection />
          <CTASection />
        </main>
        <Footer />
