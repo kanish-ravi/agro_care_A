@@ -208,9 +208,9 @@ const ResourcePlanning = () => {
     <div className="min-h-screen bg-background">
       <DashboardHeader title="Resource Planning" subtitle="Optimize fertilizer and irrigation for cost-effective farming" />
       <div className="p-6">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5 }}>
-            <Card>
+            <Card className="bg-gradient-to-br from-green-50 to-yellow-50">
               <CardHeader><CardTitle className="flex items-center gap-2"><Calculator className="w-5 h-5 text-primary" /> Farm Details</CardTitle></CardHeader>
               <CardContent>
                 <form onSubmit={handleSubmit} className="space-y-4">
@@ -266,7 +266,7 @@ const ResourcePlanning = () => {
             </Card>
           </motion.div>
 
-          <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, delay: 0.2 }} className="lg:col-span-2 space-y-6">
+          <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, delay: 0.2 }} className="lg:col-span-1 space-y-6">
             {!plan ? (
               <Card className="h-full"><CardContent className="flex items-center justify-center h-full py-12">
                 <div className="text-center">
@@ -683,9 +683,9 @@ const ResourcePlanning = () => {
                         Expense Summary & Distribution
                       </CardTitle>
                     </CardHeader>
-                    <CardContent className="space-y-6">
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div className="space-y-2 text-xs text-emerald-900">
+                    <CardContent className="space-y-4">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="space-y-1 text-xs text-emerald-900">
                           <p>
                             <span className="font-semibold">Seeds:</span> ₹
                             {totalSeedsCost.toFixed(0)}
@@ -702,7 +702,7 @@ const ResourcePlanning = () => {
                             <span className="font-semibold">Labor:</span> ₹
                             {totalLaborCost.toFixed(0)}
                           </p>
-                          <div className="pt-3 border-t border-emerald-300/60 mt-3">
+                          <div className="pt-2 border-t border-emerald-300/60 mt-1">
                             <p className="text-sm font-semibold">
                               Total Investment: ₹{totalInvestment.toFixed(0)}
                             </p>

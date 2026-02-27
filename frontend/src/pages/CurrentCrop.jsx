@@ -438,7 +438,7 @@ const CurrentCrop = () => {
       <div className="min-h-screen bg-background">
         <DashboardHeader title="Start Cultivation" subtitle="Begin tracking your crop" />
         <div className="p-4 lg:p-6 max-w-2xl mx-auto">
-          <Card>
+          <Card className="bg-gradient-to-br from-green-50 to-yellow-50">
             <CardHeader>
               <CardTitle>New Cultivation</CardTitle>
             </CardHeader>
