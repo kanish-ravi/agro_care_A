@@ -206,8 +206,9 @@ const Alerts = () => {
                                 <span>{new Date(alert.time).toLocaleString()}</span>
                               </div>
 
-                              <div className="mt-3 flex flex-wrap gap-2">
+                              <div className="mt-3 flex flex-wrap gap-2 ">
                                 <Button
+                                  className="bg-red-500 hover:bg-amber-500 text-white"
                                   variant="outline"
                                   size="sm"
                                   onClick={() => dismissAlert(alert, index)}
@@ -220,7 +221,7 @@ const Alerts = () => {
                                   onClick={() => markAsRead(alert)}
                                   disabled={!!alert.read}
                                 >
-                                  <CheckCircle className="w-4 h-4 mr-2" />
+                                  <CheckCircle className="w-4 h-4 mr-1 -ml-1" />
                                   {alert.read ? "Read" : "Mark as Read"}
                                 </Button>
                               </div>

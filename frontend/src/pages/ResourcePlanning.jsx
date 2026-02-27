@@ -213,9 +213,10 @@ const ResourcePlanning = () => {
             <Card>
               <CardHeader><CardTitle className="flex items-center gap-2"><Calculator className="w-5 h-5 text-primary" /> Farm Details</CardTitle></CardHeader>
               <CardContent>
-                <form onSubmit={handleSubmit} className="space-y-5">
+                <form onSubmit={handleSubmit} className="space-y-4">
                   <LocationPicker value={location} onChange={setLocation} />
-                  <div className="space-y-2"><Label>Crop Type</Label>
+                  <div className="space-y-1">
+                    <Label>Crop Type</Label>
                     <Select value={formData.cropType} onValueChange={(v) => setFormData({ ...formData, cropType: v })}>
                       <SelectTrigger><SelectValue placeholder="Select crop" /></SelectTrigger>
                       <SelectContent>
@@ -226,23 +227,31 @@ const ResourcePlanning = () => {
                         ))}
                       </SelectContent>
                     </Select>
-                    {formData.cropType === "Others" && (
+                  </div>
+                  {formData.cropType === "Others" && (
+                    <div className="space-y-1">
+                      <Label>Custom Crop Name</Label>
                       <Input
                         placeholder="Enter custom crop name"
                         value={formData.customCropType}
                         onChange={(e) => setFormData({ ...formData, customCropType: e.target.value })}
                         required
                       />
-                    )}
+                    </div>
+                  )}
+                  <div className="space-y-1">
+                    <Label>Field Size (hectares)</Label>
+                    <Input type="number" placeholder="e.g., 5" value={formData.fieldSize} onChange={(e) => setFormData({ ...formData, fieldSize: e.target.value })} />
                   </div>
-                  <div className="space-y-2"><Label>Field Size (hectares)</Label><Input type="number" placeholder="e.g., 5" value={formData.fieldSize} onChange={(e) => setFormData({ ...formData, fieldSize: e.target.value })} /></div>
-                  <div className="space-y-2"><Label>Soil Type</Label>
+                  <div className="space-y-1">
+                    <Label>Soil Type</Label>
                     <Select value={formData.soilType} onValueChange={(v) => setFormData({ ...formData, soilType: v })}>
                       <SelectTrigger><SelectValue placeholder="Select soil type" /></SelectTrigger>
                       <SelectContent><SelectItem value="sandy">Sandy</SelectItem><SelectItem value="loamy">Loamy</SelectItem><SelectItem value="clay">Clay</SelectItem><SelectItem value="silt">Silt</SelectItem></SelectContent>
                     </Select>
                   </div>
-                  <div className="space-y-2"><Label>Growth Stage</Label>
+                  <div className="space-y-1">
+                    <Label>Growth Stage</Label>
                     <Select value={formData.growthStage} onValueChange={(v) => setFormData({ ...formData, growthStage: v })}>
                       <SelectTrigger><SelectValue placeholder="Select stage" /></SelectTrigger>
                       <SelectContent><SelectItem value="sowing">Sowing</SelectItem><SelectItem value="vegetative">Vegetative</SelectItem><SelectItem value="flowering">Flowering</SelectItem><SelectItem value="fruiting">Fruiting</SelectItem></SelectContent>
@@ -311,7 +320,7 @@ const ResourcePlanning = () => {
                 </CardHeader>
                 <CardContent className="space-y-6">
                   {/* Fertilizer table */}
-                  <div className="space-y-2">
+                  <div className="space-y-3">
                     <h3 className="text-sm font-semibold">Fertilizer plan ({cropNameToUse || "Crop"})</h3>
                     <div className="overflow-x-auto">
                       <table className="w-full text-xs text-left border border-border rounded-lg overflow-hidden">
@@ -351,10 +360,10 @@ const ResourcePlanning = () => {
                         </tbody>
                       </table>
                     </div>
-                    <p className="text-xs text-muted-foreground mt-1">
+                    <p className="text-xs text-muted-foreground">
                       Stage split: Germination 20%, Vegetative 40%, Flowering 30%, Fruiting 10%.
                     </p>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mt-2 text-[11px]">
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-[11px]">
                       <div className="p-2 rounded-lg bg-secondary/60">
                         <p className="font-medium">Germination</p>
                         <p>₹{stageDistributionCosts.germination.toFixed(0)}</p>
@@ -382,155 +391,177 @@ const ResourcePlanning = () => {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                    <div className="space-y-2">
-                      <Label>Seeds cost (₹)</Label>
-                      <Input
-                        type="number"
-                        value={seedsCost}
-                        onChange={(e) => setSeedsCost(e.target.value)}
-                        placeholder="e.g., 3000"
-                      />
-                      <Label>Labor cost (₹)</Label>
-                      <Input
-                        type="number"
-                        value={laborCost}
-                        onChange={(e) => setLaborCost(e.target.value)}
-                        placeholder="e.g., 6000"
-                      />
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
+                    <div className="space-y-4">
+                      <div className="space-y-1">
+                        <Label>Seeds cost (₹)</Label>
+                        <Input
+                          type="number"
+                          value={seedsCost}
+                          onChange={(e) => setSeedsCost(e.target.value)}
+                          placeholder="e.g., 3000"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label>Labor cost (₹)</Label>
+                        <Input
+                          type="number"
+                          value={laborCost}
+                          onChange={(e) => setLaborCost(e.target.value)}
+                          placeholder="e.g., 6000"
+                        />
+                      </div>
                     </div>
-                    <div className="space-y-2">
-                      <Label>Equipment type</Label>
-                      <Select
-                        value={equipmentInputs.type}
-                        onValueChange={(v) =>
-                          setEquipmentInputs((prev) => ({ ...prev, type: v }))
-                        }
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select equipment" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="Tractor">Tractor</SelectItem>
-                          <SelectItem value="Sprayer">Sprayer</SelectItem>
-                          <SelectItem value="Water Pump">Water Pump</SelectItem>
-                          <SelectItem value="Harvester">Harvester</SelectItem>
-                          <SelectItem value="Rotavator">Rotavator</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <Label className="mt-2">Mode</Label>
-                      <Select
-                        value={equipmentInputs.mode}
-                        onValueChange={(v) =>
-                          setEquipmentInputs((prev) => ({ ...prev, mode: v }))
-                        }
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="rent">Rent</SelectItem>
-                          <SelectItem value="own">Own</SelectItem>
-                        </SelectContent>
-                      </Select>
+                    <div className="space-y-4">
+                      <div className="space-y-1">
+                        <Label>Equipment type</Label>
+                        <Select
+                          value={equipmentInputs.type}
+                          onValueChange={(v) =>
+                            setEquipmentInputs((prev) => ({ ...prev, type: v }))
+                          }
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select equipment" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="Tractor">Tractor</SelectItem>
+                            <SelectItem value="Sprayer">Sprayer</SelectItem>
+                            <SelectItem value="Water Pump">Water Pump</SelectItem>
+                            <SelectItem value="Harvester">Harvester</SelectItem>
+                            <SelectItem value="Rotavator">Rotavator</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-1">
+                        <Label>Mode</Label>
+                        <Select
+                          value={equipmentInputs.mode}
+                          onValueChange={(v) =>
+                            setEquipmentInputs((prev) => ({ ...prev, mode: v }))
+                          }
+                        >
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="rent">Rent</SelectItem>
+                            <SelectItem value="own">Own</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
                       {equipmentInputs.mode === "rent" ? (
                         <>
-                          <Label className="mt-2">Rent (₹ per hour)</Label>
-                          <Input
-                            type="number"
-                            value={equipmentInputs.ratePerHour}
-                            onChange={(e) =>
-                              setEquipmentInputs((prev) => ({
-                                ...prev,
-                                ratePerHour: e.target.value,
-                              }))
-                            }
-                            placeholder="e.g., 1200"
-                          />
-                          <Label>Hours needed</Label>
-                          <Input
-                            type="number"
-                            value={equipmentInputs.hoursNeeded}
-                            onChange={(e) =>
-                              setEquipmentInputs((prev) => ({
-                                ...prev,
-                                hoursNeeded: e.target.value,
-                              }))
-                            }
-                            placeholder="e.g., 3"
-                          />
+                          <div className="space-y-1">
+                            <Label>Rent (₹ per hour)</Label>
+                            <Input
+                              type="number"
+                              value={equipmentInputs.ratePerHour}
+                              onChange={(e) =>
+                                setEquipmentInputs((prev) => ({
+                                  ...prev,
+                                  ratePerHour: e.target.value,
+                                }))
+                              }
+                              placeholder="e.g., 1200"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <Label>Hours needed</Label>
+                            <Input
+                              type="number"
+                              value={equipmentInputs.hoursNeeded}
+                              onChange={(e) =>
+                                setEquipmentInputs((prev) => ({
+                                  ...prev,
+                                  hoursNeeded: e.target.value,
+                                }))
+                              }
+                              placeholder="e.g., 3"
+                            />
+                          </div>
                         </>
                       ) : (
                         <>
-                          <Label className="mt-2">Equipment price (₹)</Label>
-                          <Input
-                            type="number"
-                            value={equipmentInputs.purchasePrice}
-                            onChange={(e) =>
-                              setEquipmentInputs((prev) => ({
-                                ...prev,
-                                purchasePrice: e.target.value,
-                              }))
-                            }
-                            placeholder="e.g., 500000"
-                          />
-                          <Label>Lifespan (years)</Label>
-                          <Input
-                            type="number"
-                            value={equipmentInputs.lifespanYears}
-                            onChange={(e) =>
-                              setEquipmentInputs((prev) => ({
-                                ...prev,
-                                lifespanYears: e.target.value,
-                              }))
-                            }
-                            placeholder="e.g., 10"
-                          />
-                          <Label>Seasons per year</Label>
-                          <Input
-                            type="number"
-                            value={equipmentInputs.seasonsPerYear}
-                            onChange={(e) =>
-                              setEquipmentInputs((prev) => ({
-                                ...prev,
-                                seasonsPerYear: e.target.value,
-                              }))
-                            }
-                            placeholder="e.g., 2"
-                          />
+                          <div className="space-y-1">
+                            <Label>Equipment price (₹)</Label>
+                            <Input
+                              type="number"
+                              value={equipmentInputs.purchasePrice}
+                              onChange={(e) =>
+                                setEquipmentInputs((prev) => ({
+                                  ...prev,
+                                  purchasePrice: e.target.value,
+                                }))
+                              }
+                              placeholder="e.g., 500000"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <Label>Lifespan (years)</Label>
+                            <Input
+                              type="number"
+                              value={equipmentInputs.lifespanYears}
+                              onChange={(e) =>
+                                setEquipmentInputs((prev) => ({
+                                  ...prev,
+                                  lifespanYears: e.target.value,
+                                }))
+                              }
+                              placeholder="e.g., 10"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <Label>Seasons per year</Label>
+                            <Input
+                              type="number"
+                              value={equipmentInputs.seasonsPerYear}
+                              onChange={(e) =>
+                                setEquipmentInputs((prev) => ({
+                                  ...prev,
+                                  seasonsPerYear: e.target.value,
+                                }))
+                              }
+                              placeholder="e.g., 2"
+                            />
+                          </div>
                         </>
                       )}
-                      <Label className="mt-2">Fuel cost for this crop (₹)</Label>
-                      <Input
-                        type="number"
-                        value={equipmentInputs.fuelCost}
-                        onChange={(e) =>
-                          setEquipmentInputs((prev) => ({
-                            ...prev,
-                            fuelCost: e.target.value,
-                          }))
-                        }
-                        placeholder="e.g., 1500"
-                      />
-                      <Label>Maintenance & repairs (₹)</Label>
-                      <Input
-                        type="number"
-                        value={equipmentInputs.maintenanceCost}
-                        onChange={(e) =>
-                          setEquipmentInputs((prev) => ({
-                            ...prev,
-                            maintenanceCost: e.target.value,
-                          }))
-                        }
-                        placeholder="e.g., 800"
-                      />
+                      <div className="space-y-1">
+                        <Label>Fuel cost for this crop (₹)</Label>
+                        <Input
+                          type="number"
+                          value={equipmentInputs.fuelCost}
+                          onChange={(e) =>
+                            setEquipmentInputs((prev) => ({
+                              ...prev,
+                              fuelCost: e.target.value,
+                            }))
+                          }
+                          placeholder="e.g., 1500"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label>Maintenance & repairs (₹)</Label>
+                        <Input
+                          type="number"
+                          value={equipmentInputs.maintenanceCost}
+                          onChange={(e) =>
+                            setEquipmentInputs((prev) => ({
+                              ...prev,
+                              maintenanceCost: e.target.value,
+                            }))
+                          }
+                          placeholder="e.g., 800"
+                        />
+                      </div>
                     </div>
                   </div>
 
                   {/* Expense & ROI summary */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <Card className="bg-primary/5 border-primary/20">
-                      <CardContent className="p-4 space-y-2">
+                      <CardContent className="p-4 space-y-3">
                         <h4 className="text-sm font-semibold">Expense breakdown</h4>
                         <p className="text-xs text-muted-foreground">
                           Seeds: ₹{totalSeedsCost.toFixed(0)}
@@ -544,7 +575,7 @@ const ResourcePlanning = () => {
                         <p className="text-xs text-muted-foreground">
                           Labor: ₹{totalLaborCost.toFixed(0)}
                         </p>
-                        <div className="pt-1 border-t border-primary/20 mt-1">
+                        <div className="pt-2 border-t border-primary/20 mt-2">
                           <p className="text-xs font-semibold">
                             Total investment: ₹{totalInvestment.toFixed(0)}
                           </p>
@@ -552,10 +583,10 @@ const ResourcePlanning = () => {
                       </CardContent>
                     </Card>
                     <Card className="bg-emerald-50 border-emerald-200">
-                      <CardContent className="p-4 space-y-2">
+                      <CardContent className="p-4 space-y-3">
                         <h4 className="text-sm font-semibold">Cost prediction before cultivation</h4>
-                        <div className="grid grid-cols-2 gap-2 text-xs">
-                          <div>
+                        <div className="grid grid-cols-2 gap-4 text-xs">
+                          <div className="space-y-1">
                             <Label>Expected yield (quantity)</Label>
                             <Input
                               type="number"
@@ -564,7 +595,7 @@ const ResourcePlanning = () => {
                               placeholder="e.g., 25"
                             />
                           </div>
-                          <div>
+                          <div className="space-y-1">
                             <Label>Expected price (₹/quantity)</Label>
                             <Input
                               type="number"
@@ -574,7 +605,7 @@ const ResourcePlanning = () => {
                             />
                           </div>
                         </div>
-                        <p className="text-xs text-muted-foreground mt-1">
+                        <p className="text-xs text-muted-foreground">
                           Estimated total cost: ₹{totalInvestment.toFixed(0)}
                         </p>
                         <p className="text-xs text-muted-foreground">
@@ -595,10 +626,10 @@ const ResourcePlanning = () => {
                           </span>{" "}
                           ({isNaN(roi) ? 0 : roi.toFixed(1)}% ROI)
                         </p>
-                        <div className="mt-2 text-[11px] text-emerald-900">
-                          <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
+                        <div className="mt-4 pt-4 border-t border-emerald-200 space-y-3 text-[11px] text-emerald-900">
+                          <div className="flex flex-wrap items-center justify-between gap-4">
                             <p className="font-semibold">Organic vs Chemical</p>
-                            <div className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 p-1">
+                            <div className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 p-1 gap-1">
                               <button
                                 type="button"
                                 onClick={() => setFertilizerMode("chemical")}
@@ -652,9 +683,9 @@ const ResourcePlanning = () => {
                         Expense Summary & Distribution
                       </CardTitle>
                     </CardHeader>
-                    <CardContent className="space-y-4">
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="space-y-1 text-xs text-emerald-900">
+                    <CardContent className="space-y-6">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="space-y-2 text-xs text-emerald-900">
                           <p>
                             <span className="font-semibold">Seeds:</span> ₹
                             {totalSeedsCost.toFixed(0)}
@@ -671,7 +702,7 @@ const ResourcePlanning = () => {
                             <span className="font-semibold">Labor:</span> ₹
                             {totalLaborCost.toFixed(0)}
                           </p>
-                          <div className="pt-2 border-t border-emerald-300/60 mt-1">
+                          <div className="pt-3 border-t border-emerald-300/60 mt-3">
                             <p className="text-sm font-semibold">
                               Total Investment: ₹{totalInvestment.toFixed(0)}
                             </p>
