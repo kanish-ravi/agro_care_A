@@ -11,6 +11,7 @@ import notificationRoutes from "./routes/notifications.js";
 import cropRecommendationRoutes from "./routes/cropRecommendation.js";
 import profileRoutes from "./routes/profile.js";
 import summaryRoutes from "./routes/summary.js";
+import recommendationsRoutes from "./routes/recommendations.js";
 import reviewsRoutes from "./routes/reviews.js";
 
 dotenv.config();
@@ -48,6 +49,7 @@ app.use("/api/notifications", notificationRoutes);
 app.use("/api/crop-recommendation", cropRecommendationRoutes);
 app.use("/api/profile", profileRoutes);
 app.use("/api/summary", summaryRoutes);
+app.use("/api/recommendations", recommendationsRoutes);
 app.use("/api/reviews", reviewsRoutes);
 
 app.get("/api/health", (_req, res) => {

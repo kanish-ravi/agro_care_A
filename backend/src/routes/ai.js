@@ -1,6 +1,10 @@
 import express from "express";
 import fetch from "node-fetch";
 import crypto from "crypto";
+import { authRequired } from "../middleware/auth.js";
+import CurrentCrop from "../models/CurrentCrop.js";
+import Recommendation from "../models/Recommendation.js";
+import Summary from "../models/Summary.js";
 
 const router = express.Router();
 
@@ -348,10 +352,39 @@ router.post("/disease-detect", async (req, res) => {
   }
 });
 
-router.post("/chatbot", async (req, res) => {
+router.post("/chatbot", authRequired, async (req, res) => {
   try {
     const { messages, userLocation } = req.body;
     const lastMessage = messages?.[messages.length - 1]?.content || "";
+
+    // Load context: active crop, latest recommendation & summaries
+    let contextText = "";
+    try {
+      const crop = await CurrentCrop.findOne({ user: req.user.id, isCompleted: false }).sort({ createdAt: -1 }).lean();
+      const recommendation = await Recommendation.findOne({ user: req.user.id }).sort({ createdAt: -1 }).lean();
+      const recentSummaries = await Summary.find({ user: req.user.id })
+        .sort({ createdAt: -1 })
+        .limit(5)
+        .lean();
+
+      if (crop) {
+        contextText += `Active crop: ${crop.cropName}, field size ${crop.fieldSize} acres, stage ${crop.currentStage}. `;
+      }
+      if (recommendation) {
+        contextText += `Farm Health Score: ${recommendation.farmHealthScore} (${recommendation.farmHealthLevel}). `;
+        if (recommendation.riskAlerts?.length) {
+          contextText += `Key alerts: ${recommendation.riskAlerts.join(" | ")}. `;
+        }
+      }
+      if (recentSummaries?.length) {
+        const tags = recentSummaries
+          .map((s) => `${s.featureType} - ${s.title}`)
+          .join(" | ");
+        contextText += `Recent analyses: ${tags}. `;
+      }
+    } catch (ctxErr) {
+      console.error("Chatbot context error", ctxErr);
+    }
 
     // Try OpenAI first, then Gemini, then fallback
     const openaiKey = process.env.OPENAI_API_KEY;
@@ -370,7 +403,12 @@ router.post("/chatbot", async (req, res) => {
             messages: [
               {
                 role: "system",
-                content: "You are AgroBot, an AI farming assistant. Provide accurate agricultural advice. Always include relevant proof links from Wikipedia, FAO, ICAR, or government agriculture websites when discussing crops.",
+                content:
+                  "You are AgroBot, an AI farming assistant for Indian farmers. Use simple language and give practical steps. " +
+                  "You have access to recent analysis context about the user farm. " +
+                  "Use it when relevant, but do not invent data. " +
+                  `Farm context: ${contextText || "No context available."} ` +
+                  "Always include relevant proof links from Wikipedia, FAO, ICAR, or government agriculture websites when discussing crops.",
               },
               ...messages.map((m) => ({ role: m.role, content: m.content })),
             ],
@@ -408,7 +446,9 @@ router.post("/chatbot", async (req, res) => {
               {
                 parts: [
                   {
-                    text: `You are AgroBot, an AI farming assistant. Provide accurate agricultural advice. User's location: ${userLocation || "Not specified"}. Question: ${lastMessage}`,
+                    text: `You are AgroBot, an AI farming assistant. Provide accurate agricultural advice.\n\nFarm context: ${
+                      contextText || "No context available."
+                    }\nUser's location: ${userLocation || "Not specified"}.\nQuestion: ${lastMessage}`,
                   },
                 ],
               },
@@ -429,7 +469,11 @@ router.post("/chatbot", async (req, res) => {
     // Rule-based fallback (no external AI keys)
     const q = lastMessage.toLowerCase();
     let reply =
-      "Thanks for your question! You can use Crop Suitability, Risk Assessment, Yield Prediction and Resource Planning modules for detailed, location-based guidance.";
+      "Thanks for your question! Your dashboard already shows Crop Suitability, Risk Assessment, Yield Prediction and Resource Planning results. I will combine those with weather and disease context to guide you.\n\n";
+
+    if (contextText) {
+      reply += `Current farm context: ${contextText}\n\n`;
+    }
 
     if (q.includes("suitability") || q.includes("which crop") || q.includes("best crop")) {
       reply =
@@ -459,15 +503,15 @@ router.post("/chatbot", async (req, res) => {
         "2. Select crop, field size, soil type, growth stage and location.\n" +
         "3. You’ll get a detailed **fertilizer plan**, irrigation schedule, total cost and savings.\n\n" +
         "General tips:\n- Base fertilizer dose on soil test whenever possible.\n- Split nitrogen into 2–3 doses instead of one heavy dose.\n- Use mulching and drip/sprinkler to save 30–50% water.";
-    } else if (q.includes("disease") || q.includes("leaf") || q.includes("spot") || q.includes("infection")) {
-      reply =
+    } else if (q.includes("disease") || q.includes("leaf") || q.includes("spot") || q.includes("infection") || q.includes("yellow")) {
+      reply +=
         "For disease diagnosis:\n\n" +
         "1. Open **AgroVision AI – Disease Detection**.\n" +
         "2. Upload a **clear photo** of the affected leaf (good light, close‑up).\n" +
         "3. The system will suggest **probable disease, severity, prevention and treatment options**.\n\n" +
         "Field hygiene tips:\n- Remove and destroy heavily infected plant parts.\n- Avoid working in fields when foliage is wet.\n- Prefer recommended bio‑control or low‑residue fungicides/pesticides from local agri‑officers.";
-    } else if (q.includes("weather") || q.includes("rain") || q.includes("temperature")) {
-      reply =
+    } else if (q.includes("weather") || q.includes("rain") || q.includes("temperature") || q.includes("forecast")) {
+      reply +=
         "For weather‑based decisions:\n\n" +
         "1. Check **Dashboard → Weather & Location** for today’s temperature and condition.\n" +
         "2. In **Current Crop**, see today’s guidance and 5‑day forecast with water requirement.\n" +

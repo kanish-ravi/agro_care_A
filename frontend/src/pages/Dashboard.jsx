@@ -14,10 +14,11 @@ import {
   Thermometer,
   MapPin,
   Bell,
+  Activity,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/contexts/AuthContext";
-import { apiGet } from "@/lib/api";
+import { apiGet, apiPost } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
@@ -66,6 +67,8 @@ const Dashboard = () => {
   const [notifications, setNotifications] = useState([]);
   const [currentCrop, setCurrentCrop] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [recommendations, setRecommendations] = useState([]);
+  const [recoLoading, setRecoLoading] = useState(false);
 
   useEffect(() => {
     loadDashboardData();
@@ -109,8 +112,44 @@ const Dashboard = () => {
       } catch (e) {
         console.error("Current crop error", e);
       }
+
+      // Load latest smart recommendations
+      try {
+        const data = await apiGet("/api/recommendations");
+        setRecommendations(data.recommendations || []);
+      } catch (e) {
+        console.error("Recommendations error", e);
+      }
     } finally {
       setLoading(false);
+    }
+  };
+
+  const latestRecommendation = recommendations[0] || null;
+
+  const generateRecommendation = async () => {
+    setRecoLoading(true);
+    try {
+      const body = {};
+      if (currentCrop?._id) {
+        body.cropId = currentCrop._id;
+      }
+      const data = await apiPost("/api/recommendations", body);
+      if (data.recommendation) {
+        setRecommendations((prev) => [data.recommendation, ...prev]);
+        toast({
+          title: "Smart recommendation generated",
+          description: "Farm Health Score and actionable advice updated.",
+        });
+      }
+    } catch (e) {
+      toast({
+        title: "Failed to generate recommendation",
+        description: e?.message || "Please check your current crop and try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setRecoLoading(false);
     }
   };
 
@@ -209,6 +248,120 @@ const Dashboard = () => {
             </CardContent>
           </Card>
         )}
+
+        {/* Smart Farm Health & Recommendation */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <Card className="lg:col-span-1 bg-gradient-to-br from-emerald-50 via-green-50 to-emerald-100 border-emerald-200/70">
+            <CardHeader>
+              <CardTitle className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-2">
+                  <Activity className="w-5 h-5 text-primary" />
+                  Farm Health Score
+                </span>
+                {latestRecommendation && (
+                  <span className="text-xs text-muted-foreground">
+                    {new Date(latestRecommendation.createdAt).toLocaleDateString()}
+                  </span>
+                )}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {latestRecommendation ? (
+                <div className="flex flex-col items-center gap-3">
+                  <div className="relative w-32 h-32">
+                    <div className="absolute inset-0 rounded-full bg-emerald-100" />
+                    <div
+                      className="absolute inset-2 rounded-full border-4"
+                      style={{
+                        borderColor:
+                          latestRecommendation.farmHealthScore >= 80
+                            ? "#16a34a"
+                            : latestRecommendation.farmHealthScore >= 50
+                            ? "#eab308"
+                            : "#dc2626",
+                      }}
+                    />
+                    <div className="absolute inset-5 rounded-full bg-white flex flex-col items-center justify-center">
+                      <span className="text-3xl font-bold text-emerald-800">
+                        {latestRecommendation.farmHealthScore}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground">
+                        /100 {latestRecommendation.farmHealthLevel}
+                      </span>
+                    </div>
+                  </div>
+                  <p className="text-xs text-center text-emerald-900">
+                    {latestRecommendation.explanation}
+                  </p>
+                </div>
+              ) : (
+                <div className="text-sm text-muted-foreground">
+                  No Farm Health Score yet. Click the button below to generate a smart recommendation using your
+                  current crop and weather.
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={generateRecommendation}
+                disabled={recoLoading}
+                className="mt-4 w-full inline-flex items-center justify-center rounded-full bg-emerald-600 text-white text-sm font-medium px-4 py-2 hover:bg-emerald-700 transition-colors disabled:opacity-60"
+              >
+                {recoLoading ? "Generating..." : "Generate Smart Recommendation"}
+              </button>
+            </CardContent>
+          </Card>
+
+          <Card className="lg:col-span-2">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Droplets className="w-5 h-5 text-primary" />
+                Latest Recommendations
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {recommendations.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Once you generate recommendations, they will appear here as a history list.
+                </p>
+              ) : (
+                <div className="space-y-3 text-sm">
+                  {recommendations.slice(0, 4).map((r) => (
+                    <div
+                      key={r._id}
+                      className="p-3 rounded-lg border border-border bg-card flex flex-col gap-1"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="font-medium text-foreground">
+                          {r.cropName} • {r.growthStage || "Stage N/A"}
+                        </p>
+                        <span className="text-[11px] text-muted-foreground">
+                          {new Date(r.createdAt).toLocaleString()}
+                        </span>
+                      </div>
+                      {r.irrigationAdvice && (
+                        <p className="text-xs text-emerald-900">
+                          💧 {r.irrigationAdvice}
+                        </p>
+                      )}
+                      {r.fertilizerAdvice && (
+                        <p className="text-xs text-emerald-900">
+                          🧪 {r.fertilizerAdvice}
+                        </p>
+                      )}
+                      {Array.isArray(r.riskAlerts) && r.riskAlerts.length > 0 && (
+                        <ul className="mt-1 text-[11px] text-red-700 list-disc list-inside">
+                          {r.riskAlerts.map((a, idx) => (
+                            <li key={idx}>{a}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
 
         {/* Quick Actions */}
         <div>

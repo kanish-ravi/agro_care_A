@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CROP_OPTIONS_WITH_OTHERS } from "@/constants/crops";
+import { Progress } from "@/components/ui/progress";
 
 const cropOptions = CROP_OPTIONS_WITH_OTHERS;
 
@@ -211,7 +212,13 @@ const DiseaseDetection = () => {
                             <div className="flex items-center gap-2 mt-1"><span className={getSeverityColor(result.severity)}>{result.severity} Severity</span></div>
                           </div>
                         </div>
-                        <div className="text-right"><div className="text-2xl font-bold text-primary">{result.confidence}%</div><div className="text-xs text-muted-foreground">Confidence</div></div>
+                        <div className="text-right">
+                          <div className="text-2xl font-bold text-primary">{result.confidence}%</div>
+                          <div className="text-xs text-muted-foreground">Confidence</div>
+                        </div>
+                      </div>
+                      <div className="mt-2">
+                        <Progress value={result.confidence} className="h-2 bg-destructive/10" />
                       </div>
                     </div>
                     <div><h5 className="font-semibold text-foreground mb-2 flex items-center gap-2"><Bug className="w-4 h-4 text-warning" />Cause</h5><p className="text-sm text-muted-foreground leading-relaxed">{result.cause}</p></div>
