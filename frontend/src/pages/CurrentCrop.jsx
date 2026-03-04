@@ -28,6 +28,12 @@ import { useNavigate } from "react-router-dom";
 import { CROP_OPTIONS_WITH_OTHERS } from "@/constants/crops";
 import LocationPicker from "@/components/LocationPicker";
 
+import RiceF from "../assets/Rice flowering.jpg";
+import RiceG from "../assets/Rice Germination.jpg";
+import RiceV from "../assets/Rice Veg.jpg";
+import RiceS from "../assets/Rice Seeding.jpg";
+import harvest from "../assets/Harvesting.jpg";
+
 const cropOptions = CROP_OPTIONS_WITH_OTHERS;
 
 // Generic lifecycle stage labels and descriptions
@@ -76,11 +82,11 @@ const cropLifecycleImagesByName = {
     harvest: "https://images.pexels.com/photos/2801939/pexels-photo-2801939.jpeg?auto=compress&cs=tinysrgb&w=1200",
   },
   Rice: {
-    seeding: "https://images.pexels.com/photos/1000063/pexels-photo-1000063.jpeg?auto=compress&cs=tinysrgb&w=1200",
-    germination: "https://images.pexels.com/photos/4022094/pexels-photo-4022094.jpeg?auto=compress&cs=tinysrgb&w=1200",
-    vegetative: "https://images.pexels.com/photos/212324/pexels-photo-212324.jpeg?auto=compress&cs=tinysrgb&w=1200",
-    flowering: "https://images.pexels.com/photos/2116094/pexels-photo-2116094.jpeg?auto=compress&cs=tinysrgb&w=1200",
-    harvest: "https://images.pexels.com/photos/2801939/pexels-photo-2801939.jpeg?auto=compress&cs=tinysrgb&w=1200",
+    seeding: RiceS,
+    germination: RiceG,
+    vegetative: RiceV,
+    flowering: RiceF,
+    harvest: harvest,
   },
   Cotton: {
     seeding: "https://images.pexels.com/photos/1198507/pexels-photo-1198507.jpeg?auto=compress&cs=tinysrgb&w=1200",
