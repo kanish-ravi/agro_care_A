@@ -104,8 +104,8 @@ const AgroInputs = () => {
         title="Agro Inputs"
         subtitle="Purchase list with dates and rate, connected to dashboard calendar"
       />
-      <div className="p-4 lg:p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="lg:col-span-1 bg-gradient-to-br from-emerald-50 via-green-50 to-amber-50 border-emerald-200/70">
+      <div className="p-4 lg:p-6 grid grid-cols-1 lg:grid-cols-4 gap-8">
+        <Card className="lg:col-span-2 bg-gradient-to-br from-emerald-50 via-green-50 to-amber-50 border-emerald-200/70">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <ShoppingCart className="w-5 h-5 text-primary" />
