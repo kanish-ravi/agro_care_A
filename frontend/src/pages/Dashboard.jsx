@@ -15,12 +15,14 @@ import {
   MapPin,
   Bell,
   Activity,
+  Trash2,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/contexts/AuthContext";
-import { apiGet, apiPost } from "@/lib/api";
+import { apiDelete, apiGet, apiPost } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import FarmCalendar from "./FarmCalendar";
 
 const quickActions = [
   {
@@ -69,6 +71,7 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(true);
   const [recommendations, setRecommendations] = useState([]);
   const [recoLoading, setRecoLoading] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
 
   useEffect(() => {
     loadDashboardData();
@@ -126,6 +129,24 @@ const Dashboard = () => {
   };
 
   const latestRecommendation = recommendations[0] || null;
+
+  const deleteRecommendation = async (id) => {
+    if (!id) return;
+    setDeletingId(id);
+    try {
+      await apiDelete(`/api/recommendations/${encodeURIComponent(id)}`);
+      setRecommendations((prev) => prev.filter((r) => r._id !== id));
+      toast({ title: "Deleted", description: "Farm Health Score entry removed." });
+    } catch (e) {
+      toast({
+        title: "Delete failed",
+        description: e?.message || "Unable to delete this entry.",
+        variant: "destructive",
+      });
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   const generateRecommendation = async () => {
     setRecoLoading(true);
@@ -259,8 +280,18 @@ const Dashboard = () => {
                   Farm Health Score
                 </span>
                 {latestRecommendation && (
-                  <span className="text-xs text-muted-foreground">
-                    {new Date(latestRecommendation.createdAt).toLocaleDateString()}
+                  <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <span>{new Date(latestRecommendation.createdAt).toLocaleString()}</span>
+                    <button
+                      type="button"
+                      onClick={() => deleteRecommendation(latestRecommendation._id)}
+                      disabled={deletingId === latestRecommendation._id}
+                      className="inline-flex items-center justify-center rounded-md p-1 hover:bg-destructive/10 text-destructive disabled:opacity-60"
+                      aria-label="Delete this score"
+                      title="Delete"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
                   </span>
                 )}
               </CardTitle>
@@ -324,7 +355,7 @@ const Dashboard = () => {
                   Once you generate recommendations, they will appear here as a history list.
                 </p>
               ) : (
-                <div className="space-y-3 text-sm">
+                <div className="space-y-3 text-sm max-h-[26rem] overflow-auto pr-1">
                   {recommendations.slice(0, 4).map((r) => (
                     <div
                       key={r._id}
@@ -334,8 +365,18 @@ const Dashboard = () => {
                         <p className="font-medium text-foreground">
                           {r.cropName} • {r.growthStage || "Stage N/A"}
                         </p>
-                        <span className="text-[11px] text-muted-foreground">
-                          {new Date(r.createdAt).toLocaleString()}
+                        <span className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                          <span>{new Date(r.createdAt).toLocaleString()}</span>
+                          <button
+                            type="button"
+                            onClick={() => deleteRecommendation(r._id)}
+                            disabled={deletingId === r._id}
+                            className="inline-flex items-center justify-center rounded-md p-1 hover:bg-destructive/10 text-destructive disabled:opacity-60"
+                            aria-label="Delete this recommendation"
+                            title="Delete"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
                         </span>
                       </div>
                       {r.irrigationAdvice && (
@@ -362,6 +403,9 @@ const Dashboard = () => {
             </CardContent>
           </Card>
         </div>
+
+        {/* Calendar (above Quick Actions) */}
+        <FarmCalendar className="mt-2" />
 
         {/* Quick Actions */}
         <div>

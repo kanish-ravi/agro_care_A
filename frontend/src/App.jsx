@@ -21,6 +21,8 @@ import CurrentCrop from "./pages/CurrentCrop";
 import Profile from "./pages/Profile";
 import Summary from "./pages/Summary";
 import Settings from "./pages/Settings";
+import AgroInputs from "./pages/AgroInputs";
+import FarmJournal from "./pages/FarmJournal";
 import DashboardLayout from "./layouts/DashboardLayout";
 import NotFound from "./pages/NotFound";
 
@@ -46,6 +48,8 @@ const App = () => (
                 <Route path="/dashboard/resource-planning" element={<ResourcePlanning />} />
                 <Route path="/dashboard/disease-detection" element={<DiseaseDetection />} />
                 <Route path="/dashboard/market-prices" element={<MarketPrices />} />
+                <Route path="/dashboard/inputs" element={<AgroInputs />} />
+                <Route path="/dashboard/journal" element={<FarmJournal />} />
                 <Route path="/dashboard/alerts" element={<Alerts />} />
                 <Route path="/dashboard/profile" element={<Profile />} />
                 <Route path="/dashboard/settings" element={<Settings />} />

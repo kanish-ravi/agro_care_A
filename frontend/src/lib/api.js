@@ -99,3 +99,27 @@ export async function apiDelete(path, options = {}) {
   return data;
 }
 
+export async function apiPut(path, body, options = {}) {
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      ...getAuthHeaders(),
+      ...(options.headers || {}),
+    },
+    body: JSON.stringify(body ?? {}),
+    credentials: "include",
+  });
+
+  const data = await parseJsonSafely(res);
+  if (!res.ok) {
+    if (res.status === 401) clearSession();
+    const msg = data?.message || data?.error || `Request failed (${res.status})`;
+    const err = new Error(msg);
+    err.status = res.status;
+    err.data = data;
+    throw err;
+  }
+  return data;
+}
+

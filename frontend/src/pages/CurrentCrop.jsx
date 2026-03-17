@@ -105,82 +105,102 @@ const genericLifecycleImages = {
   harvest: "https://images.pexels.com/photos/2801939/pexels-photo-2801939.jpeg?auto=compress&cs=tinysrgb&w=1200",
 };
 
-// Crop resources mapping
+// Crop resources mapping (use search links to avoid wrong/random videos)
 const cropResources = {
   "Wheat": {
-    youtube: "https://www.youtube.com/watch?v=dQw4w9WgXcQ", // Replace with actual wheat cultivation video
+    youtube: "https://www.youtube.com/results?search_query=wheat+cultivation+complete+guide",
     article: "https://en.wikipedia.org/wiki/Wheat",
     articleTitle: "Wheat Cultivation Guide"
   },
   "Rice": {
-    youtube: "https://www.youtube.com/watch?v=dQw4w9WgXcQ", // Replace with actual rice cultivation video
+    youtube: "https://www.youtube.com/results?search_query=rice+farming+cultivation+guide",
     article: "https://en.wikipedia.org/wiki/Rice",
     articleTitle: "Rice Farming Techniques"
   },
   "Corn": {
-    youtube: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    youtube: "https://www.youtube.com/results?search_query=maize+cultivation+guide",
     article: "https://en.wikipedia.org/wiki/Maize",
     articleTitle: "Corn/Maize Growing Guide"
   },
   "Cotton": {
-    youtube: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    youtube: "https://www.youtube.com/results?search_query=cotton+cultivation+guide",
     article: "https://en.wikipedia.org/wiki/Cotton",
     articleTitle: "Cotton Cultivation Methods"
   },
   "Sugarcane": {
-    youtube: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    youtube: "https://www.youtube.com/results?search_query=sugarcane+cultivation+guide",
     article: "https://en.wikipedia.org/wiki/Sugarcane",
     articleTitle: "Sugarcane Farming Guide"
   },
   "Soybean": {
-    youtube: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    youtube: "https://www.youtube.com/results?search_query=soybean+cultivation+guide",
     article: "https://en.wikipedia.org/wiki/Soybean",
     articleTitle: "Soybean Production Guide"
   },
   "Barley": {
-    youtube: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    youtube: "https://www.youtube.com/results?search_query=barley+cultivation+guide",
     article: "https://en.wikipedia.org/wiki/Barley",
     articleTitle: "Barley Cultivation"
   },
   "Millet": {
-    youtube: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    youtube: "https://www.youtube.com/results?search_query=millet+cultivation+guide",
     article: "https://en.wikipedia.org/wiki/Millet",
     articleTitle: "Millet Growing Guide"
   },
   "Sorghum": {
-    youtube: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    youtube: "https://www.youtube.com/results?search_query=sorghum+cultivation+guide",
     article: "https://en.wikipedia.org/wiki/Sorghum",
     articleTitle: "Sorghum Farming"
   },
   "Potato": {
-    youtube: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    youtube: "https://www.youtube.com/results?search_query=potato+cultivation+guide",
     article: "https://en.wikipedia.org/wiki/Potato",
     articleTitle: "Potato Cultivation Guide"
   },
   "Tomato": {
-    youtube: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    youtube: "https://www.youtube.com/results?search_query=tomato+cultivation+guide",
     article: "https://en.wikipedia.org/wiki/Tomato",
     articleTitle: "Tomato Growing Techniques"
   },
   "Onion": {
-    youtube: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    youtube: "https://www.youtube.com/results?search_query=onion+cultivation+guide",
     article: "https://en.wikipedia.org/wiki/Onion",
     articleTitle: "Onion Farming Guide"
   },
   "Chili": {
-    youtube: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    youtube: "https://www.youtube.com/results?search_query=chili+pepper+cultivation+guide",
     article: "https://en.wikipedia.org/wiki/Chili_pepper",
     articleTitle: "Chili Pepper Cultivation"
   },
   "Turmeric": {
-    youtube: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    youtube: "https://www.youtube.com/results?search_query=turmeric+cultivation+guide",
     article: "https://en.wikipedia.org/wiki/Turmeric",
     articleTitle: "Turmeric Growing Guide"
   },
   "Ginger": {
-    youtube: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    youtube: "https://www.youtube.com/results?search_query=ginger+cultivation+guide",
     article: "https://en.wikipedia.org/wiki/Ginger",
     articleTitle: "Ginger Cultivation Methods"
+  },
+  "Mango": {
+    youtube: "https://www.youtube.com/results?search_query=mango+cultivation+guide",
+    article: "https://en.wikipedia.org/wiki/Mango",
+    articleTitle: "Mango Cultivation"
+  },
+  "Banana": {
+    youtube: "https://www.youtube.com/results?search_query=banana+cultivation+guide",
+    article: "https://en.wikipedia.org/wiki/Banana",
+    articleTitle: "Banana Cultivation"
+  },
+  "Apple": {
+    youtube: "https://www.youtube.com/results?search_query=apple+orchard+management+guide",
+    article: "https://en.wikipedia.org/wiki/Apple",
+    articleTitle: "Apple Orchard Basics"
+  },
+  "Coconut": {
+    youtube: "https://www.youtube.com/results?search_query=coconut+cultivation+guide",
+    article: "https://en.wikipedia.org/wiki/Coconut",
+    articleTitle: "Coconut Cultivation"
   },
   "Others": {
     youtube: "",
@@ -188,6 +208,58 @@ const cropResources = {
     articleTitle: ""
   }
 };
+
+// Stage timing (range, in days) to compute "next stage starts in X–Y days"
+const defaultStageDurations = {
+  seeding: [4, 6],
+  germination: [7, 10],
+  vegetative: [20, 30],
+  flowering: [25, 35],
+  harvest: [30, 45],
+};
+
+const cropStageDurationsByName = {
+  Rice: { seeding: [4, 6], germination: [10, 14], vegetative: [20, 30], flowering: [25, 35], harvest: [30, 45] },
+  Wheat: { seeding: [4, 6], germination: [7, 10], vegetative: [25, 35], flowering: [20, 28], harvest: [30, 40] },
+  Corn: { seeding: [4, 6], germination: [7, 10], vegetative: [25, 35], flowering: [18, 25], harvest: [30, 45] },
+  Cotton: { seeding: [4, 7], germination: [7, 12], vegetative: [30, 45], flowering: [25, 35], harvest: [40, 60] },
+  Sugarcane: { seeding: [5, 8], germination: [10, 16], vegetative: [45, 75], flowering: [0, 0], harvest: [150, 240] },
+};
+
+function dayDiffFromStart(startDate) {
+  try {
+    const start = new Date(startDate);
+    const today = new Date();
+    start.setHours(0, 0, 0, 0);
+    today.setHours(0, 0, 0, 0);
+    return Math.max(0, Math.floor((today - start) / 86400000));
+  } catch {
+    return 0;
+  }
+}
+
+function getStageCountdown({ cropName, currentStage, daysSinceStart }) {
+  const dur = cropStageDurationsByName[cropName] || defaultStageDurations;
+  const stages = ["seeding", "germination", "vegetative", "flowering", "harvest"];
+  const idx = Math.max(0, stages.indexOf(currentStage || "seeding"));
+  const currentKey = stages[idx];
+  const nextKey = stages[idx + 1] || null;
+  const curRange = dur[currentKey] || defaultStageDurations[currentKey];
+  const minStart = stages.slice(0, idx).reduce((a, s) => a + (dur[s] || defaultStageDurations[s])[0], 0);
+  const maxStart = stages.slice(0, idx).reduce((a, s) => a + (dur[s] || defaultStageDurations[s])[1], 0);
+  const minEnd = minStart + curRange[0];
+  const maxEnd = maxStart + curRange[1];
+  const startedAgo = Math.max(0, daysSinceStart - minStart);
+  const remMin = Math.max(0, minEnd - daysSinceStart);
+  const remMax = Math.max(0, maxEnd - daysSinceStart);
+  return {
+    currentKey,
+    nextKey,
+    stageRange: curRange,
+    startedAgo,
+    remainingRange: [remMin, remMax],
+  };
+}
 
 const CurrentCrop = () => {
   const { toast } = useToast();
@@ -395,6 +467,19 @@ const CurrentCrop = () => {
     () => currentCrop?.currentStage || todayGuidance?.currentStage || "seeding",
     [currentCrop?.currentStage, todayGuidance?.currentStage],
   );
+
+  const daysSinceStart = useMemo(() => {
+    if (typeof todayGuidance?.daysSinceStart === "number") return todayGuidance.daysSinceStart;
+    return dayDiffFromStart(currentCrop?.startDate);
+  }, [todayGuidance?.daysSinceStart, currentCrop?.startDate]);
+
+  const stageCountdown = useMemo(() => {
+    return getStageCountdown({
+      cropName: currentCrop?.cropName,
+      currentStage: currentLifecycleKey,
+      daysSinceStart,
+    });
+  }, [currentCrop?.cropName, currentLifecycleKey, daysSinceStart]);
 
   if (!currentCrop && !showStartForm) {
     return (
@@ -749,6 +834,34 @@ const CurrentCrop = () => {
                     )}
                   </div>
 
+                  <div className="rounded-xl border bg-secondary/30 p-3">
+                    <div className="flex items-center justify-between gap-3 flex-wrap">
+                      <p className="text-sm font-semibold capitalize">
+                        Now: {stageCountdown.currentKey}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        Typical duration: {stageCountdown.stageRange[0]}–{stageCountdown.stageRange[1]} days
+                      </p>
+                    </div>
+                    {stageCountdown.nextKey ? (
+                      <p className="mt-1 text-sm text-emerald-900">
+                        Next stage <span className="font-semibold capitalize">{stageCountdown.nextKey}</span>{" "}
+                        starts in{" "}
+                        <span className="font-semibold">
+                          {stageCountdown.remainingRange[0]}–{stageCountdown.remainingRange[1]} days
+                        </span>{" "}
+                        (updates daily).
+                      </p>
+                    ) : (
+                      <p className="mt-1 text-sm text-emerald-900">
+                        Final stage reached. Monitor maturity and plan harvesting.
+                      </p>
+                    )}
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Started ~{stageCountdown.startedAgo} days ago in this stage.
+                    </p>
+                  </div>
+
                   {/* Visual lifecycle images directly below Crop Lifecycle */}
                   <div className="pt-3 border-t border-border">
                     <p className="text-xs text-muted-foreground mb-2">
@@ -830,7 +943,7 @@ const CurrentCrop = () => {
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground">Days Since Start</p>
-                  <p className="font-semibold">{todayGuidance?.daysSinceStart || 0} days</p>
+                  <p className="font-semibold">{daysSinceStart} days</p>
                 </div>
                 
                 {/* Crop Learning Resources */}

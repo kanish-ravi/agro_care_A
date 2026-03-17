@@ -2,6 +2,7 @@ import express from "express";
 import { authRequired } from "../middleware/auth.js";
 import User from "../models/User.js";
 import CurrentCrop from "../models/CurrentCrop.js";
+import InputItem from "../models/InputItem.js";
 import fetch from "node-fetch";
 import crypto from "crypto";
 
@@ -76,6 +77,7 @@ router.get("/", authRequired, async (req, res) => {
     }
 
     const notifications = [];
+    const todayKey = new Date().toISOString().slice(0, 10);
 
     // Get weather data
     const weatherApiKey = process.env.OPENWEATHER_API_KEY || "";
@@ -284,6 +286,24 @@ router.get("/", authRequired, async (req, res) => {
           });
         }
       }
+    }
+
+    // Agro inputs purchase alerts (daily)
+    try {
+      const notPurchased = await InputItem.find({ user: req.user.id, purchased: false }).limit(200).lean();
+      for (const it of notPurchased) {
+        const dueDate = it.dueDate ? new Date(it.dueDate) : null;
+        const dueText = dueDate ? ` Needed on ${dueDate.toLocaleDateString()}.` : "";
+        notifications.push({
+          type: "purchase",
+          title: `Purchase Pending: ${it.name}`,
+          message: `${it.name} is not purchased yet.${dueText} (Daily reminder: ${todayKey})`,
+          severity: dueDate && dueDate <= new Date() ? "warning" : "info",
+          time: new Date().toISOString(),
+        });
+      }
+    } catch (e) {
+      console.error("Inputs notification error", e);
     }
 
     const notificationsWithIds = notifications.map(withId);

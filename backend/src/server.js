@@ -13,14 +13,29 @@ import profileRoutes from "./routes/profile.js";
 import summaryRoutes from "./routes/summary.js";
 import recommendationsRoutes from "./routes/recommendations.js";
 import reviewsRoutes from "./routes/reviews.js";
+import tasksRoutes from "./routes/tasks.js";
+import inputsRoutes from "./routes/inputs.js";
+import journalRoutes from "./routes/journal.js";
 
 dotenv.config();
 
 const app = express();
 
+const corsOriginsFromEnv = (process.env.CORS_ORIGINS || "")
+  .split(",")
+  .map((s) => s.trim())
+  .filter(Boolean);
+
+const corsOrigins = [
+  "http://localhost:5173",
+  "http://localhost:8080",
+  "http://127.0.0.1:8080",
+  ...corsOriginsFromEnv,
+];
+
 app.use(
   cors({
-    origin: ["http://localhost:5173", "http://localhost:8080", "http://127.0.0.1:8080"],
+    origin: corsOrigins.length ? corsOrigins : true,
     credentials: true,
   }),
 );
@@ -51,6 +66,9 @@ app.use("/api/profile", profileRoutes);
 app.use("/api/summary", summaryRoutes);
 app.use("/api/recommendations", recommendationsRoutes);
 app.use("/api/reviews", reviewsRoutes);
+app.use("/api/tasks", tasksRoutes);
+app.use("/api/inputs", inputsRoutes);
+app.use("/api/journal", journalRoutes);
 
 app.get("/api/health", (_req, res) => {
   const mongoStatus = mongoose.connection.readyState === 1 ? "connected" : "disconnected";

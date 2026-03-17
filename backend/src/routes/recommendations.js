@@ -207,5 +207,17 @@ router.post("/", authRequired, async (req, res) => {
   }
 });
 
+router.delete("/:id", authRequired, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const deleted = await Recommendation.findOneAndDelete({ _id: id, user: req.user.id });
+    if (!deleted) return res.status(404).json({ message: "Recommendation not found" });
+    res.json({ ok: true });
+  } catch (e) {
+    console.error("Delete recommendation error", e?.message || e);
+    res.status(500).json({ message: "Failed to delete recommendation" });
+  }
+});
+
 export default router;
 

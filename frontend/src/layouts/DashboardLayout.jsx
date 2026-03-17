@@ -5,7 +5,7 @@ const DashboardLayout = () => {
   return (
     <div className="min-h-screen bg-background">
       <DashboardSidebar />
-      <main className="ml-64 transition-all duration-300">
+      <main className="ml-0 lg:ml-64 transition-all duration-300">
         <Outlet />
       </main>
     </div>

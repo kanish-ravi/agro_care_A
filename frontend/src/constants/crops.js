@@ -15,6 +15,29 @@ export const BASE_CROPS = [
   "Turmeric",
   "Ginger",
   "Groundnut",
+  // Fruits
+  "Mango",
+  "Banana",
+  "Apple",
+  "Coconut",
+  "Grapes",
+  "Orange",
+  "Papaya",
+  "Pomegranate",
+  "Guava",
+  "Watermelon",
+  "Pineapple",
+  // Vegetables / cash crops often requested
+  "Brinjal (Eggplant)",
+  "Okra",
+  "Cabbage",
+  "Cauliflower",
+  "Carrot",
+  "Cucumber",
+  "Chickpea",
+  "Pigeon Pea (Tur)",
+  "Moong (Green Gram)",
+  "Urad (Black Gram)",
 ];
 
 export const CROP_OPTIONS_WITH_OTHERS = [...BASE_CROPS, "Others"];

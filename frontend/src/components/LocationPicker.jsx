@@ -142,7 +142,7 @@ const LocationPicker = ({ value, onChange, className = "" }) => {
 
   return (
     <div className={`space-y-3 ${className}`}>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-2">
         <Label>Location</Label>
         <Button
           type="button"
@@ -150,7 +150,7 @@ const LocationPicker = ({ value, onChange, className = "" }) => {
           size="sm"
           onClick={getCurrentLocation}
           disabled={isGettingLocation}
-          className="ml-auto"
+          className="w-full sm:w-auto sm:ml-auto"
         >
           {isGettingLocation ? (
             <>

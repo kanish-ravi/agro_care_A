@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Fertilizer">
+  <defs>
+    <linearGradient id="bag" x1="0" x2="1">
+      <stop offset="0" stop-color="#14532d"/>
+      <stop offset="1" stop-color="#d97706"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="64" fill="#0b1f12"/>
+  <path d="M168 96h176l20 64H148l20-64z" fill="#fef3c7" opacity=".9"/>
+  <path d="M152 160h208c22 0 40 18 40 40v220c0 36-28 64-64 64H176c-36 0-64-28-64-64V200c0-22 18-40 40-40z" fill="url(#bag)"/>
+  <path d="M168 220h176v64H168z" fill="#0b1f12" opacity=".35"/>
+  <path d="M188 236h136v32H188z" fill="#fef3c7" opacity=".9"/>
+  <path d="M152 160h56v324h-32c-36 0-64-28-64-64V200c0-22 18-40 40-40z" fill="url(#shine)"/>
+  <path d="M220 332c18-28 54-28 72 0 8 12 26 14 36 4l10-10c8-8 22-4 24 8 6 34-20 70-70 70s-76-36-70-70c2-12 16-16 24-8l10 10c10 10 28 8 36-4z" fill="#eab308"/>
+</svg>
+
