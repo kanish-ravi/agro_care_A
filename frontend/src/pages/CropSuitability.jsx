@@ -113,14 +113,19 @@ const CropSuitability = () => {
       <DashboardHeader title="Crop Suitability" subtitle="Find the best crops for your land conditions" />
       <div className="p-4 lg:p-6">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5 }}>
-            <Card className="bg-gradient-to-br from-green-50 to-yellow-50">
+          <motion.div
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.5 }}
+            className="h-full flex flex-col"
+          >
+            <Card className="h-full flex flex-col bg-gradient-to-br from-green-50 to-yellow-50">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Sprout className="w-5 h-5 text-primary" /> Enter Farm Details
                 </CardTitle>
               </CardHeader>
-              <CardContent>
+              <CardContent className="flex-1">
                 <form onSubmit={handleSubmit} className="space-y-5">
                   <LocationPicker value={location} onChange={setLocation} />
 

@@ -1154,8 +1154,8 @@ const CurrentCrop = () => {
         </div>
       </div>
       {showOngoingPanel && (
-        <div className="fixed inset-0 z-50 bg-black/30 flex items-center justify-center px-3">
-          <div className="w-full max-w-4xl md:w-[80vw] bg-card rounded-2xl shadow-xl p-6 max-h-[80vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-black/30 flex items-start justify-center px-3 py-4 overflow-y-auto">
+          <div className="w-full max-w-4xl md:w-[80vw] bg-card rounded-2xl shadow-xl p-6 max-h-[85vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold flex items-center gap-2">
                 <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">

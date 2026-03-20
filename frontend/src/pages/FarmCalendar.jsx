@@ -164,13 +164,13 @@ const FarmCalendar = ({ className = "" }) => {
               <CalendarDays className="w-4 h-4 sm:w-5 sm:h-5 text-amber-300" />
               Farm Calendar
             </span>
-            <span className="text-xs sm:text-sm text-emerald-100/80">
+            <span className="text-base sm:text-sm text-emerald-100/80">
               {selectedDay.toLocaleDateString(undefined, { month: "long", year: "numeric" })}
             </span>
           </CardTitle>
         </CardHeader>
         <CardContent className="grid grid-cols-1 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4 items-start">
-          <div className="rounded-xl bg-emerald-950/40 border border-emerald-600/60 p-2 sm:p-3">
+          <div className="rounded-xl bg-emerald-950/40 border border-emerald-600/60 p-4 sm:p-5">
             <Calendar
               mode="single"
               selected={selectedDay}
@@ -199,13 +199,13 @@ const FarmCalendar = ({ className = "" }) => {
                   );
                 },
               }}
-              className="rounded-xl bg-transparent text-emerald-50 p-2 sm:p-3"
+              className="rounded-xl bg-transparent text-emerald-50 p-1 sm:p-1"
               classNames={{
                 months: "flex flex-col",
-                month: "space-y-4",
+                month: "space-y-6",
                 caption: "flex justify-center items-center relative mb-2",
                 caption_label: "text-base sm:text-lg font-extrabold tracking-tight text-emerald-50",
-                nav: "flex items-center gap-2",
+                nav: "flex items-center gap-4",
                 nav_button:
                   "h-9 w-9 rounded-full bg-emerald-950/40 border border-emerald-600/60 hover:bg-emerald-950/60 text-emerald-50 flex items-center justify-center transition-colors",
                 nav_button_previous: "absolute left-1",
@@ -216,7 +216,7 @@ const FarmCalendar = ({ className = "" }) => {
                   "text-center text-[11px] sm:text-xs font-semibold text-emerald-100/80 tracking-wide",
                 row: "grid grid-cols-7 gap-2 px-1 mt-2",
                 cell:
-                  "h-10 w-10 sm:h-12 sm:w-12 p-0 text-center relative [&>button]:h-10 [&>button]:w-10 sm:[&>button]:h-12 sm:[&>button]:w-12 [&>button]:rounded-xl [&>button]:transition-all [&>button]:hover:bg-emerald-950/30 [&>button]:focus-visible:ring-2 [&>button]:focus-visible:ring-amber-300 [&>button]:focus-visible:ring-offset-2 [&>button]:focus-visible:ring-offset-emerald-950/40",
+                  "h-10 w-10 sm:h-11 sm:w-11 p-0 text-center relative [&>button]:h-10 [&>button]:w-10 sm:[&>button]:h-11 sm:[&>button]:w-11 [&>button]:rounded-xl [&>button]:transition-all [&>button]:hover:bg-emerald-950/30 [&>button]:focus-visible:ring-2 [&>button]:focus-visible:ring-amber-300 [&>button]:focus-visible:ring-offset-2 [&>button]:focus-visible:ring-offset-emerald-950/40",
                 day: "text-sm sm:text-base font-medium text-emerald-50",
                 day_today:
                   "[&>button]:bg-emerald-950/45 [&>button]:border [&>button]:border-emerald-500/50 [&>button]:font-bold",

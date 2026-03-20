@@ -6,7 +6,9 @@ const DashboardLayout = () => {
     <div className="min-h-screen bg-background">
       <DashboardSidebar />
       <main className="ml-0 lg:ml-64 transition-all duration-300">
-        <Outlet />
+        <div className="agrocare-dashboard-zoom">
+          <Outlet />
+        </div>
       </main>
     </div>
   );

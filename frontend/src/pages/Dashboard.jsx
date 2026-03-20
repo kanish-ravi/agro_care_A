@@ -21,7 +21,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/contexts/AuthContext";
 import { apiDelete, apiGet, apiPost } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import FarmCalendar from "./FarmCalendar";
 
 const quickActions = [
@@ -194,46 +193,82 @@ const Dashboard = () => {
     <div className="min-h-screen bg-background">
       <DashboardHeader title="Dashboard" subtitle="Welcome back! Here's your farm overview." />
 
-      <div className="p-4 lg:p-6 space-y-6">
+      <div className="p-4 lg:p-6 space-y-6 w-full mx-auto">
         {/* Notifications */}
         {notifications.length > 0 && (
           <div className="space-y-2">
-            {notifications.slice(0, 3).map((notif, i) => (
-              <Alert key={i} variant={notif.severity === "critical" ? "destructive" : "default"}>
-                <Bell className="h-4 w-4" />
-                <AlertTitle>{notif.title}</AlertTitle>
-                <AlertDescription>{notif.message}</AlertDescription>
-              </Alert>
-            ))}
+            {notifications.slice(0, 3).map((notif, i) => {
+              const isWarn = notif.severity === "warning" || notif.severity === "critical";
+              const icon =
+                notif.type === "market" ? (
+                  <Coins className="w-5 h-5" />
+                ) : notif.type === "resource" ? (
+                  <Droplets className="w-5 h-5" />
+                ) : notif.type === "weather" ? (
+                  <Cloud className="w-5 h-5" />
+                ) : (
+                  <Bell className="w-5 h-5" />
+                );
+
+              return (
+                <Card
+                  key={i}
+                  className={[
+                    "rounded-2xl border shadow-sm transition-all",
+                    isWarn
+                      ? "bg-gradient-to-br from-amber-50 to-orange-50 border-amber-200/80 hover:shadow-md"
+                      : "bg-gradient-to-br from-emerald-50 to-green-50 border-emerald-200/80 hover:shadow-md",
+                  ].join(" ")}
+                >
+                  <CardContent className="p-4 flex items-start gap-3">
+                    <div
+                      className={[
+                        "w-10 h-10 rounded-2xl flex items-center justify-center border",
+                        isWarn
+                          ? "bg-amber-100 border-amber-200 text-amber-900"
+                          : "bg-emerald-100 border-emerald-200 text-emerald-900",
+                      ].join(" ")}
+                    >
+                      {icon}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-bold text-foreground truncate">{notif.title}</p>
+                      <p className="text-xs text-muted-foreground mt-1 whitespace-pre-wrap">{notif.message}</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
           </div>
         )}
 
         {/* Weather & Location Card */}
         {weather && (
-          <Card>
+          <Card className="bg-gradient-to-br from-emerald-50 via-green-50 to-amber-50 border-emerald-200/70 shadow-sm">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Cloud className="w-5 h-5 text-primary" /> Weather & Location
+              <CardTitle className="flex items-center gap-2 font-extrabold text-foreground">
+                <Cloud className="w-5 h-5 text-primary" />
+                Weather & Location
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="flex items-center gap-3">
-                  <MapPin className="w-6 h-6 text-primary" />
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div className="rounded-xl border border-border/60 bg-card/60 p-3 flex items-start gap-3">
+                  <MapPin className="w-6 h-6 text-primary mt-0.5" />
                   <div>
                     <p className="text-xs text-muted-foreground">Location</p>
                     <p className="font-semibold">{weather.location || user?.location?.name || "Not set"}</p>
                   </div>
                 </div>
-                <div className="flex items-center gap-3">
-                  <Thermometer className="w-6 h-6 text-warning" />
+                <div className="rounded-xl border border-border/60 bg-card/60 p-3 flex items-start gap-3">
+                  <Thermometer className="w-6 h-6 text-warning mt-0.5" />
                   <div>
                     <p className="text-xs text-muted-foreground">Temperature</p>
                     <p className="font-semibold">{weather.temperature?.toFixed(1)}°C</p>
                   </div>
                 </div>
-                <div className="flex items-center gap-3">
-                  <Cloud className="w-6 h-6 text-info" />
+                <div className="rounded-xl border border-border/60 bg-card/60 p-3 flex items-start gap-3">
+                  <Cloud className="w-6 h-6 text-info mt-0.5" />
                   <div>
                     <p className="text-xs text-muted-foreground">Condition</p>
                     <p className="font-semibold capitalize">{weather.condition || "Clear"}</p>
@@ -271,8 +306,8 @@ const Dashboard = () => {
         )}
 
         {/* Smart Farm Health & Recommendation */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <Card className="lg:col-span-1 bg-gradient-to-br from-emerald-50 via-green-50 to-emerald-100 border-emerald-200/70">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
+          <Card className="lg:col-span-1 bg-gradient-to-br from-emerald-50 via-green-50 to-emerald-100 border-emerald-200/70 h-full">
             <CardHeader>
               <CardTitle className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-2">
@@ -342,7 +377,7 @@ const Dashboard = () => {
             </CardContent>
           </Card>
 
-          <Card className="lg:col-span-2">
+          <Card className="lg:col-span-2 h-full">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Droplets className="w-5 h-5 text-primary" />
