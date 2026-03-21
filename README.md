@@ -87,14 +87,6 @@ cd frontend
 npm install
 ```
 
-Create `frontend/.env` (optional, for custom API URLs):
-
-```env
-VITE_API_BASE_URL=http://localhost:5000
-VITE_CHAT_API_URL=http://localhost:5000/api/ai/chatbot
-VITE_OPENWEATHER_API_KEY=your-key-for-reverse-geocoding-optional
-```
-
 Start frontend:
 
 ```bash
@@ -171,6 +163,11 @@ Frontend runs on `http://localhost:8080`
 - Profit estimator
 - **Proof links** for each crop
 
+### ✅ Farm Journal & Agro Inputs
+- Act as a Notes
+- Add Products to buy
+
+  
 ## 🔑 API Endpoints
 
 ### Authentication
