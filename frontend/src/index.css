@@ -144,7 +144,7 @@
    body {
      @apply bg-background text-foreground font-sans antialiased;
    }
- 
+
    h1, h2, h3, h4, h5, h6 {
      @apply font-display font-bold tracking-tight;
    }
@@ -157,7 +157,7 @@
    }
  
    .btn-hero-outline {
-     @apply border-2 border-white/30 text-white font-semibold px-8 py-4 rounded-xl backdrop-blur-sm hover:bg-white/10 transition-all duration-300;
+     @apply border-2 border-amber-300 text-amber-400 font-semibold px-8 py-4 rounded-xl backdrop-blur-sm hover:bg-amber-500/20 hover:border-amber-200 transition-all duration-300;
    }
  
    /* Card Variants */
@@ -252,3 +252,21 @@
    0%, 100% { box-shadow: 0 0 20px hsla(43 96% 50% / 0.3); }
    50% { box-shadow: 0 0 40px hsla(43 96% 50% / 0.5); }
  }
+
+/* Desktop scaling: makes dashboard UI feel closer to mobile readability */
+@media (min-width: 1024px) {
+  .agrocare-dashboard-zoom {
+    transform: scale(0.85);
+    transform-origin: top left;
+    width: 117.65%;
+    /* Reduce empty space at bottom: transform doesn't change layout box height */
+    height: calc(100vh / 0.85);
+    overflow-y: auto;
+  }
+
+  /* Inside the scaled dashboard, many pages use `min-h-screen`.
+     That forces additional blank space after scaling. */
+  .agrocare-dashboard-zoom .min-h-screen {
+    min-height: unset !important;
+  }
+}

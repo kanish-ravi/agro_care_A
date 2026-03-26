@@ -7,8 +7,8 @@
  const HeroSection = () => {
    const stats = [
      { value: "95%", label: "Prediction Accuracy" },
-     { value: "10K+", label: "Farmers Helped" },
-     { value: "50+", label: "Crop Types" },
+     { value: "∞", label: "Growers Empowered" },
+     { value: "30+", label: "Crop Types" },
      { value: "24/7", label: "AI Support" },
    ];
  
