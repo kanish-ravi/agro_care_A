@@ -76,7 +76,11 @@ const Chatbot = () => {
             onClick={() => setOpen(true)}
             className="fixed bottom-5 right-5 z-50 w-12 h-12 rounded-full shadow-green flex items-center justify-center hover:scale-110 transition-transform overflow-hidden bg-gradient-to-br from-emerald-600 via-green-600 to-amber-400"
           >
-            <img src={chatbotIcon} alt="Chatbot icon" className="w-6 h-6 object-contain" />
+            <img
+              src={chatbotIcon}
+              alt="Chatbot icon"
+              className="w-6 h-6 object-contain filter brightness-110 contrast-125"
+            />
           </motion.button>
         )}
       </AnimatePresence>
@@ -93,7 +97,7 @@ const Chatbot = () => {
             {/* Header */}
             <div className="bg-primary text-primary-foreground px-4 py-3 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <img src={chatbotIcon} alt="Chatbot icon" className="w-5 h-5 object-contain" />
+                <img src={chatbotIcon} alt="Chatbot icon" className="w-5 h-5 object-contain filter brightness-110 contrast-125" />
                 <div>
                   <h4 className="font-semibold text-sm">AgroBot</h4>
                   <p className="text-xs opacity-80">AI Farming Assistant</p>
@@ -110,7 +114,7 @@ const Chatbot = () => {
                 <div key={i} className={`flex gap-2 ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
                   {msg.role === "assistant" && (
                     <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                      <img src={chatbotIcon} alt="Chatbot icon" className="w-4 h-4 object-contain" />
+                      <img src={chatbotIcon} alt="Chatbot icon" className="w-4 h-4 object-contain filter brightness-110 contrast-125" />
                     </div>
                   )}
                   <div
@@ -138,7 +142,7 @@ const Chatbot = () => {
               {isLoading && messages[messages.length - 1]?.role === "user" && (
                 <div className="flex gap-2">
                   <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center">
-                    <img src={chatbotIcon} alt="Chatbot icon" className="w-4 h-4 object-contain" />
+                    <img src={chatbotIcon} alt="Chatbot icon" className="w-4 h-4 object-contain filter brightness-110 contrast-125" />
                   </div>
                   <div className="bg-secondary px-3 py-2 rounded-xl">
                     <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
