@@ -120,7 +120,7 @@ const Alerts = () => {
         subtitle="Stay informed with weather, disease, and farm notifications"
       />
 
-      <div className="p-4 lg:p-6">
+      <div className="page-shell">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}

@@ -81,7 +81,7 @@
            className="text-center max-w-3xl mx-auto mb-16"
          >
            <h2 className="text-3xl md:text-4xl lg:text-5xl font-display font-bold text-foreground mb-6">
-             Powerful <span className="text-accent">AI Modules</span>
+             Powerful <span className="text-[#F59E0B]">AI Modules</span>
            </h2>
            <p className="text-lg text-muted-foreground leading-relaxed">
              Six integrated modules working together to provide comprehensive 

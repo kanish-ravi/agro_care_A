@@ -485,7 +485,7 @@ const CurrentCrop = () => {
     return (
       <div className="min-h-screen bg-background">
         <DashboardHeader title="Current Crop" subtitle="Track your cultivation progress" />
-        <div className="p-4 lg:p-6">
+        <div className="page-shell">
           <Card>
             <CardContent className="flex flex-col items-center justify-center py-12">
               <Sprout className="w-16 h-16 text-muted-foreground mb-4" />
@@ -528,7 +528,7 @@ const CurrentCrop = () => {
     return (
       <div className="min-h-screen bg-background">
         <DashboardHeader title="Start Cultivation" subtitle="Begin tracking your crop" />
-        <div className="p-4 lg:p-6 max-w-2xl mx-auto">
+        <div className="page-shell max-w-2xl">
           <Card className="bg-gradient-to-br from-green-50 to-yellow-50">
             <CardHeader>
               <CardTitle>New Cultivation</CardTitle>
@@ -608,7 +608,7 @@ const CurrentCrop = () => {
   return (
     <div className="min-h-screen bg-background">
       <DashboardHeader title="Current Crop" subtitle={`Tracking: ${currentCrop.cropName}`} />
-      <div className="p-4 lg:p-6">
+      <div className="page-shell">
         {!currentCrop.isCompleted && (
           <div className="mb-4 flex justify-end">
             <button

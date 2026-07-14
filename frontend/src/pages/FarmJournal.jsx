@@ -87,7 +87,7 @@ const FarmJournal = () => {
   return (
     <div className="min-h-screen bg-background">
       <DashboardHeader title="Farm Journal" subtitle="Daily notes for your farm work and observations" />
-      <div className="p-4 lg:p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="page-shell grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card className="lg:col-span-1 bg-gradient-to-br from-emerald-50 via-green-50 to-amber-50 border-emerald-200/70">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">

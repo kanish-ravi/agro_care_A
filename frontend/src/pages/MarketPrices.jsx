@@ -249,11 +249,11 @@ const mockPrices = [
    return (
      <div className="min-h-screen bg-background">
        <DashboardHeader
-         title="Market Prices"
-         subtitle="Live crop market prices and profit estimation"
+         title="Market Analysis"
+         subtitle="Crop prices, trends, and profit estimation"
        />
  
-       <div className="p-6">
+       <div className="page-shell">
          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
            {/* Price List */}
            <motion.div
@@ -262,32 +262,37 @@ const mockPrices = [
              transition={{ duration: 0.5 }}
              className="lg:col-span-1"
            >
-             <Card>
+             <Card className="shadow-sm">
                <CardHeader>
-                 <CardTitle className="flex items-center gap-2">
-                   <Coins className="w-5 h-5 text-accent" />
-                   Crop Prices
+                 <CardTitle className="flex items-center gap-2 text-lg">
+                   <Coins className="w-5 h-5 text-primary" />
+                   Today&apos;s Prices
                  </CardTitle>
                  <div className="relative mt-3">
                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                    <Input
                      placeholder="Search crops..."
-                     className="pl-9"
+                     className="pl-9 rounded-xl h-11"
                      value={searchQuery}
                      onChange={(e) => setSearchQuery(e.target.value)}
                    />
                  </div>
                </CardHeader>
                <CardContent>
-                 <div className="space-y-2">
+                 <div className="space-y-2 max-h-[32rem] overflow-auto pr-1">
                    {filteredPrices.map((crop) => (
                      <div
                        key={crop.name}
                        onClick={() => setSelectedCrop(crop)}
+                       onKeyDown={(e) => {
+                         if (e.key === "Enter") setSelectedCrop(crop);
+                       }}
+                       role="button"
+                       tabIndex={0}
                        className={`p-4 rounded-xl cursor-pointer transition-all ${
                          selectedCrop?.name === crop.name
-                           ? "bg-primary/10 border border-primary/30"
-                           : "hover:bg-secondary border border-transparent"
+                           ? "bg-primary/10 border border-primary/30 shadow-sm"
+                           : "hover:bg-muted border border-transparent"
                        }`}
                      >
                        <div className="flex items-center justify-between">
@@ -410,7 +415,7 @@ const mockPrices = [
 
             {/* Monthly Bar Chart */}
             {chartCrop && (
-              <Card>
+              <Card className="shadow-sm">
                 <CardHeader>
                   <CardTitle className="text-lg">
                     {chartCrop.name} Monthly Price Trend
@@ -420,29 +425,23 @@ const mockPrices = [
                   <div className="h-64">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={chartCrop.monthlyHistory || []}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
-                        <XAxis dataKey="month" stroke="#9CA3AF" fontSize={12} />
-                        <YAxis stroke="#9CA3AF" fontSize={12} />
+                        <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                        <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                        <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
                         <Tooltip
                           contentStyle={{
-                            backgroundColor: "#fff",
-                            border: "1px solid #E5E7EB",
-                            borderRadius: "8px",
+                            backgroundColor: "hsl(var(--card))",
+                            border: "1px solid hsl(var(--border))",
+                            borderRadius: "12px",
                           }}
                           formatter={(value) => [`₹${value}`, "Price"]}
                         />
                         <Legend />
                         <Bar
                           dataKey="price"
-                          fill="url(#priceGradient)"
+                          fill="#16A34A"
                           radius={[6, 6, 0, 0]}
                         />
-                        <defs>
-                          <linearGradient id="priceGradient" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#22c55e" />
-                            <stop offset="100%" stopColor="#eab308" />
-                          </linearGradient>
-                        </defs>
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
@@ -451,22 +450,22 @@ const mockPrices = [
             )}
 
             {/* Profit Calculator */}
-             <Card>
+             <Card className="shadow-sm">
                <CardHeader>
-                 <CardTitle className="flex items-center gap-2">
+                 <CardTitle className="flex items-center gap-2 text-lg">
                    <Calculator className="w-5 h-5 text-primary" />
                    Profit Estimator
                  </CardTitle>
                </CardHeader>
                <CardContent>
                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                   <div className="p-4 rounded-xl bg-secondary/50">
+                   <div className="p-4 rounded-xl border border-border bg-muted/40">
                      <p className="text-sm text-muted-foreground mb-1">
                        Expected Yield
                      </p>
                     <p className="text-2xl font-bold text-foreground">42 quantities</p>
                    </div>
-                   <div className="p-4 rounded-xl bg-secondary/50">
+                   <div className="p-4 rounded-xl border border-border bg-muted/40">
                      <p className="text-sm text-muted-foreground mb-1">
                        Current Price
                      </p>
@@ -474,11 +473,11 @@ const mockPrices = [
                        ₹{selectedCrop?.price.toLocaleString() || "—"}
                      </p>
                    </div>
-                   <div className="p-4 rounded-xl bg-accent/10 border border-accent/30">
+                   <div className="p-4 rounded-xl bg-[#F0FDF4] dark:bg-primary/10 border border-primary/20">
                      <p className="text-sm text-muted-foreground mb-1">
                        Estimated Revenue
                      </p>
-                     <p className="text-2xl font-bold text-accent">
+                     <p className="text-2xl font-bold text-primary">
                        ₹{selectedCrop
                          ? (selectedCrop.price * 42).toLocaleString()
                          : "—"}
@@ -492,6 +491,49 @@ const mockPrices = [
              </Card>
            </motion.div>
          </div>
+
+         {/* Prices table */}
+         <Card className="shadow-sm overflow-hidden">
+           <CardHeader>
+             <CardTitle className="text-lg">Today&apos;s Prices Table</CardTitle>
+           </CardHeader>
+           <CardContent className="p-0">
+             <div className="overflow-x-auto">
+               <table className="w-full text-sm">
+                 <thead className="sticky top-0 bg-muted/80 backdrop-blur-sm">
+                   <tr className="border-b border-border text-left">
+                     <th className="px-4 py-3 font-semibold">Crop</th>
+                     <th className="px-4 py-3 font-semibold">Today&apos;s Price</th>
+                     <th className="px-4 py-3 font-semibold">Change</th>
+                     <th className="px-4 py-3 font-semibold">Trend</th>
+                   </tr>
+                 </thead>
+                 <tbody>
+                   {filteredPrices.map((crop) => (
+                     <tr
+                       key={crop.name}
+                       className="border-b border-border/70 hover:bg-muted/40 cursor-pointer"
+                       onClick={() => setSelectedCrop(crop)}
+                     >
+                       <td className="px-4 py-3 font-medium">{crop.name}</td>
+                       <td className="px-4 py-3">₹{crop.price.toLocaleString()}</td>
+                       <td className={`px-4 py-3 ${crop.trend === "up" ? "text-success" : "text-destructive"}`}>
+                         {crop.change > 0 ? "+" : ""}{crop.change}%
+                       </td>
+                       <td className="px-4 py-3">
+                         {crop.trend === "up" ? (
+                           <ArrowUpRight className="w-4 h-4 text-success" />
+                         ) : (
+                           <ArrowDownRight className="w-4 h-4 text-destructive" />
+                         )}
+                       </td>
+                     </tr>
+                   ))}
+                 </tbody>
+               </table>
+             </div>
+           </CardContent>
+         </Card>
        </div>
      </div>
    );

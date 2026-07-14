@@ -3,9 +3,10 @@
  import { Button } from "@/components/ui/button";
  import { ArrowRight, Play, Leaf, TrendingUp, Shield, Sparkles } from "lucide-react";
  import heroImage from "@/assets/hero-farm.jpg";
- 
- const HeroSection = () => {
-   const stats = [
+
+const HeroSection = () => {
+  const demoVideo = "/AgroCare Demo Video.mp4";
+  const stats = [
      { value: "95%", label: "Prediction Accuracy" },
      { value: "∞", label: "Growers Empowered" },
      { value: "30+", label: "Crop Types" },
@@ -98,10 +99,12 @@
                  <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
                </Button>
              </Link>
-             <Button size="lg" variant="outline" className="btn-hero-outline">
-               <Play className="mr-2 w-5 h-5" />
-               Watch Demo
-             </Button>
+             <a href={demoVideo} target="_blank" rel="noopener noreferrer">
+               <Button size="lg" variant="outline" className="btn-hero-outline">
+                 <Play className="mr-2 w-5 h-5" />
+                 Watch Demo
+               </Button>
+             </a>
            </motion.div>
  
           {/* Stats */}

@@ -89,11 +89,11 @@ const RiskAssessment = () => {
   return (
     <div className="min-h-screen bg-background">
       <DashboardHeader title="Crop Risk Assessment" subtitle="Analyze weather-based risks for your crops" />
-      <div className="p-6">
+      <div className="page-shell">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5 }}>
-            <Card className="bg-gradient-to-br from-green-50 to-yellow-50">
-              <CardHeader><CardTitle className="flex items-center gap-2"><Shield className="w-5 h-5 text-primary" /> Enter Crop Details</CardTitle></CardHeader>
+            <Card className="shadow-sm border-border">
+              <CardHeader><CardTitle className="flex items-center gap-2 text-lg"><Shield className="w-5 h-5 text-primary" /> Enter Crop Details</CardTitle></CardHeader>
               <CardContent>
                 <form onSubmit={handleSubmit} className="space-y-5">
                   <LocationPicker value={location} onChange={setLocation} />
@@ -104,7 +104,7 @@ const RiskAssessment = () => {
                       value={formData.cropType}
                       onValueChange={(v) => setFormData({ ...formData, cropType: v, customCropType: "" })}
                     >
-                      <SelectTrigger><SelectValue placeholder="Select crop type" /></SelectTrigger>
+                      <SelectTrigger className="rounded-xl h-11"><SelectValue placeholder="Select crop type" /></SelectTrigger>
                       <SelectContent>
                         {cropTypes.map((c) => (
                           <SelectItem key={c} value={c}>
@@ -118,6 +118,7 @@ const RiskAssessment = () => {
                         placeholder="Enter custom crop name"
                         value={formData.customCropType}
                         onChange={(e) => setFormData({ ...formData, customCropType: e.target.value })}
+                        className="rounded-xl h-11"
                         required
                       />
                     )}
@@ -126,10 +127,10 @@ const RiskAssessment = () => {
                     <Label>Sowing Date</Label>
                     <div className="relative">
                       <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                      <Input type="date" className="pl-10" value={formData.sowingDate} onChange={(e) => setFormData({ ...formData, sowingDate: e.target.value })} />
+                      <Input type="date" className="pl-10 rounded-xl h-11" value={formData.sowingDate} onChange={(e) => setFormData({ ...formData, sowingDate: e.target.value })} />
                     </div>
                   </div>
-                  <Button type="submit" className="w-full bg-primary hover:bg-primary/90" disabled={isLoading}>
+                  <Button type="submit" className="w-full rounded-xl" disabled={isLoading}>
                     {isLoading ? <span className="flex items-center gap-2"><div className="w-4 h-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />Analyzing Risks...</span>
                     : <span className="flex items-center gap-2"><Sparkles className="w-4 h-4" />Assess Risk Level</span>}
                   </Button>
@@ -139,28 +140,44 @@ const RiskAssessment = () => {
           </motion.div>
 
           <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, delay: 0.2 }}>
-            <Card className="h-full">
-              <CardHeader><CardTitle className="flex items-center gap-2"><Cloud className="w-5 h-5 text-primary" /> Risk Analysis</CardTitle></CardHeader>
+            <Card className="h-full shadow-sm">
+              <CardHeader><CardTitle className="flex items-center gap-2 text-lg"><Cloud className="w-5 h-5 text-primary" /> Risk Analysis</CardTitle></CardHeader>
               <CardContent>
                 {!result ? (
                   <div className="text-center py-12">
-                    <div className="w-20 h-20 rounded-full bg-secondary flex items-center justify-center mx-auto mb-4"><Shield className="w-10 h-10 text-muted-foreground" /></div>
-                    <h3 className="text-lg font-medium text-foreground mb-2">No Analysis Yet</h3>
-                    <p className="text-muted-foreground">Enter your crop details to get a weather-based risk assessment.</p>
+                    <div className="w-20 h-20 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-4"><Shield className="w-10 h-10 text-primary" /></div>
+                    <h3 className="text-lg font-semibold text-foreground mb-2">No Analysis Yet</h3>
+                    <p className="text-muted-foreground text-sm">Enter your crop details to get a weather-based risk assessment.</p>
                   </div>
                 ) : (
                   <div className="space-y-6">
-                    <div className={`p-6 rounded-xl border ${getRiskBg(result.level)}`}>
+                    <div className={`p-6 rounded-2xl border ${getRiskBg(result.level)}`}>
                       <div className="flex items-center justify-between">
-                        <div><p className="text-sm text-muted-foreground mb-1">Overall Risk Level</p><h3 className={`text-3xl font-bold ${getRiskColor(result.level)}`}>{result.level} Risk</h3></div>
+                        <div>
+                          <p className="text-sm text-muted-foreground mb-1">Overall Risk Level</p>
+                          <h3 className={`text-3xl font-bold ${getRiskColor(result.level)}`}>{result.level} Risk</h3>
+                          <span className={`inline-block mt-2 ${result.level === "Low" ? "badge-risk-low" : result.level === "Medium" ? "badge-risk-medium" : "badge-risk-high"}`}>
+                            {result.level}
+                          </span>
+                        </div>
                         <div className="text-right"><div className="text-4xl font-bold text-foreground">{result.score}</div><div className="text-sm text-muted-foreground">Risk Score</div></div>
                       </div>
                     </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="p-4 rounded-xl bg-secondary/50 flex items-center gap-3"><Thermometer className="w-6 h-6 text-warning" /><div><p className="text-xs text-muted-foreground">Temperature</p><p className="font-semibold">{result.weather.temperature}°C</p></div></div>
-                      <div className="p-4 rounded-xl bg-secondary/50 flex items-center gap-3"><Droplet className="w-6 h-6 text-info" /><div><p className="text-xs text-muted-foreground">Humidity</p><p className="font-semibold">{result.weather.humidity}%</p></div></div>
-                      <div className="p-4 rounded-xl bg-secondary/50 flex items-center gap-3"><Cloud className="w-6 h-6 text-primary" /><div><p className="text-xs text-muted-foreground">Rainfall</p><p className="font-semibold text-sm">{result.weather.rainfall}</p></div></div>
-                      <div className="p-4 rounded-xl bg-secondary/50 flex items-center gap-3"><Wind className="w-6 h-6 text-muted-foreground" /><div><p className="text-xs text-muted-foreground">Wind</p><p className="font-semibold">{result.weather.wind} km/h</p></div></div>
+                    <div className="grid grid-cols-2 gap-3">
+                      {[
+                        { icon: Thermometer, label: "Weather Risk", value: `${result.weather.temperature}°C`, sub: "Temperature" },
+                        { icon: Droplet, label: "Water Risk", value: `${result.weather.humidity}%`, sub: "Humidity" },
+                        { icon: Cloud, label: "Rainfall", value: result.weather.rainfall, sub: "Condition" },
+                        { icon: Wind, label: "Wind", value: `${result.weather.wind} km/h`, sub: "Speed" },
+                      ].map((item) => (
+                        <div key={item.label} className="p-4 rounded-xl border border-border bg-card flex items-center gap-3">
+                          <item.icon className="w-6 h-6 text-primary shrink-0" />
+                          <div>
+                            <p className="text-xs text-muted-foreground">{item.label}</p>
+                            <p className="font-semibold text-sm">{item.value}</p>
+                          </div>
+                        </div>
+                      ))}
                     </div>
                     <div><h5 className="font-semibold text-foreground mb-3 flex items-center gap-2"><AlertTriangle className="w-4 h-4 text-warning" />Risk Factors</h5><ul className="space-y-2">{result.risks.map((r, i) => <li key={i} className="flex items-start gap-2 text-sm text-muted-foreground"><div className="w-1.5 h-1.5 rounded-full bg-warning mt-2 flex-shrink-0" />{r}</li>)}</ul></div>
                     <div><h5 className="font-semibold text-foreground mb-3 flex items-center gap-2"><CheckCircle className="w-4 h-4 text-success" />Recommendations</h5><ul className="space-y-2">{result.recommendations.map((r, i) => <li key={i} className="flex items-start gap-2 text-sm text-muted-foreground"><div className="w-1.5 h-1.5 rounded-full bg-success mt-2 flex-shrink-0" />{r}</li>)}</ul></div>

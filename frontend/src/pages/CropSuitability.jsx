@@ -111,7 +111,7 @@ const CropSuitability = () => {
   return (
     <div className="min-h-screen bg-background">
       <DashboardHeader title="Crop Suitability" subtitle="Find the best crops for your land conditions" />
-      <div className="p-4 lg:p-6">
+      <div className="page-shell">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <motion.div
             initial={{ opacity: 0, x: -20 }}

@@ -137,7 +137,7 @@ const Summary = () => {
   return (
     <div className="min-h-screen bg-background">
       <DashboardHeader title="Saved Summaries" subtitle="View and manage your saved summaries" />
-      <div className="p-4 lg:p-6">
+      <div className="page-shell">
         {summaries.length === 0 ? (
           <Card>
             <CardContent className="flex flex-col items-center justify-center py-12">

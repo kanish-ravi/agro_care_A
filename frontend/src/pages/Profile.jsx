@@ -62,7 +62,7 @@ const Profile = () => {
   return (
     <div className="min-h-screen bg-background">
       <DashboardHeader title="Profile" subtitle="Manage your account and settings" />
-      <div className="p-4 lg:p-6 max-w-4xl mx-auto space-y-6">
+      <div className="page-shell max-w-4xl space-y-6">
         {/* User Info */}
         <Card>
           <CardHeader>

@@ -59,7 +59,7 @@
      icon: Bell,
      title: "Smart Alerts",
      description: "Timely notifications for weather, disease risks, and farming tasks.",
-     color: "bg-accent",
+     color: "bg-warning",
    },
    {
      icon: Globe,

@@ -100,7 +100,7 @@ const Auth = () => {
             </div>
             <div className="flex flex-col">
               <span className="font-display font-bold text-lg text-foreground leading-tight">AGROCARE</span>
-              <span className="text-xs font-medium text-accent">AI Platform</span>
+              <span className="text-xs font-semibold text-[#F59E0B]">AI Platform</span>
             </div>
           </Link>
 

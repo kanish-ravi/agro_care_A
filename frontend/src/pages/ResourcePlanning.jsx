@@ -207,7 +207,7 @@ const ResourcePlanning = () => {
   return (
     <div className="min-h-screen bg-background">
       <DashboardHeader title="Resource Planning" subtitle="Optimize fertilizer and irrigation for cost-effective farming" />
-      <div className="p-6">
+      <div className="page-shell">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5 }}>
             <Card className="bg-gradient-to-br from-green-50 to-yellow-50">

@@ -1,272 +1,340 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@500;600;700;800&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* AGROCARE AI Design System - Agricultural Green & Gold Theme */
+/* AgroCare AI — Production SaaS Design System */
 
 @layer base {
-   :root {
-     /* Core Agricultural Palette */
-     --background: 90 20% 98%;
-     --foreground: 140 30% 12%;
- 
-     /* Cards with soft cream tint */
-     --card: 60 30% 99%;
-     --card-foreground: 140 30% 12%;
- 
-     --popover: 60 30% 99%;
-     --popover-foreground: 140 30% 12%;
- 
-     /* Primary - Rich Forest Green */
-     --primary: 142 64% 28%;
-     --primary-foreground: 60 30% 98%;
- 
-     /* Secondary - Soft Sage */
-     --secondary: 120 20% 94%;
-     --secondary-foreground: 142 64% 28%;
- 
-     /* Muted - Earthy Neutral */
-     --muted: 90 10% 92%;
-     --muted-foreground: 100 10% 40%;
- 
-     /* Accent - Golden Harvest */
-     --accent: 43 96% 50%;
-     --accent-foreground: 30 50% 15%;
- 
-     /* Gold variations */
-     --gold: 43 96% 50%;
-     --gold-light: 45 100% 65%;
-     --gold-dark: 38 90% 40%;
- 
-     /* Green variations */
-     --green: 142 64% 28%;
-     --green-light: 140 50% 45%;
-     --green-dark: 145 70% 18%;
-     --green-muted: 120 30% 85%;
- 
-     /* Status colors */
-     --success: 142 70% 35%;
-     --success-foreground: 60 30% 98%;
-     --warning: 38 92% 50%;
-     --warning-foreground: 30 50% 15%;
-     --destructive: 0 72% 50%;
-     --destructive-foreground: 0 0% 100%;
-     --info: 200 80% 50%;
-     --info-foreground: 0 0% 100%;
- 
-     /* Risk levels */
-     --risk-low: 142 70% 35%;
-     --risk-medium: 38 92% 50%;
-     --risk-high: 0 72% 50%;
- 
-     /* UI Elements */
-     --border: 120 15% 85%;
-     --input: 120 15% 85%;
-     --ring: 142 64% 28%;
-     --radius: 0.75rem;
- 
-     /* Sidebar - Agricultural Dashboard */
-     --sidebar-background: 145 50% 12%;
-     --sidebar-foreground: 90 20% 95%;
-     --sidebar-primary: 43 96% 50%;
-     --sidebar-primary-foreground: 30 50% 15%;
-     --sidebar-accent: 142 40% 20%;
-     --sidebar-accent-foreground: 90 20% 95%;
-     --sidebar-border: 142 30% 20%;
-     --sidebar-ring: 43 96% 50%;
- 
-     /* Gradients */
-     --gradient-hero: linear-gradient(135deg, hsl(142 64% 28%) 0%, hsl(145 70% 18%) 100%);
-     --gradient-gold: linear-gradient(135deg, hsl(43 96% 50%) 0%, hsl(38 90% 40%) 100%);
-     --gradient-card: linear-gradient(180deg, hsl(60 30% 99%) 0%, hsl(90 20% 96%) 100%);
-     --gradient-overlay: linear-gradient(180deg, hsla(145 70% 10% / 0.8) 0%, hsla(145 70% 10% / 0.4) 100%);
- 
-     /* Shadows */
-     --shadow-sm: 0 1px 2px hsla(140 30% 12% / 0.05);
-     --shadow-md: 0 4px 6px -1px hsla(140 30% 12% / 0.08), 0 2px 4px -2px hsla(140 30% 12% / 0.04);
-     --shadow-lg: 0 10px 15px -3px hsla(140 30% 12% / 0.1), 0 4px 6px -4px hsla(140 30% 12% / 0.05);
-     --shadow-xl: 0 20px 25px -5px hsla(140 30% 12% / 0.12), 0 8px 10px -6px hsla(140 30% 12% / 0.04);
-     --shadow-gold: 0 4px 14px hsla(43 96% 50% / 0.35);
-     --shadow-green: 0 4px 14px hsla(142 64% 28% / 0.25);
-   }
- 
-   .dark {
-     --background: 145 30% 8%;
-     --foreground: 90 20% 95%;
- 
-     --card: 145 25% 12%;
-     --card-foreground: 90 20% 95%;
- 
-     --popover: 145 25% 12%;
-     --popover-foreground: 90 20% 95%;
- 
-     --primary: 43 96% 55%;
-     --primary-foreground: 145 30% 8%;
- 
-     --secondary: 142 30% 18%;
-     --secondary-foreground: 90 20% 95%;
- 
-     --muted: 142 20% 18%;
-     --muted-foreground: 100 15% 60%;
- 
-     --accent: 43 96% 55%;
-     --accent-foreground: 145 30% 8%;
- 
-     --destructive: 0 62% 45%;
-     --destructive-foreground: 0 0% 100%;
- 
-     --border: 142 20% 22%;
-     --input: 142 20% 22%;
-     --ring: 43 96% 55%;
- 
-     --sidebar-background: 145 40% 6%;
-     --sidebar-foreground: 90 20% 95%;
-     --sidebar-primary: 43 96% 55%;
-     --sidebar-primary-foreground: 145 30% 8%;
-     --sidebar-accent: 142 30% 15%;
-     --sidebar-accent-foreground: 90 20% 95%;
-     --sidebar-border: 142 25% 15%;
-     --sidebar-ring: 43 96% 55%;
-   }
- }
- 
- @layer base {
-   * {
-     @apply border-border;
-   }
- 
-   html {
-     scroll-behavior: smooth;
-   }
- 
-   body {
-     @apply bg-background text-foreground font-sans antialiased;
-   }
+  :root {
+    /* Primary Green #16A34A */
+    --primary: 142 76% 36%;
+    --primary-foreground: 0 0% 100%;
 
-   h1, h2, h3, h4, h5, h6 {
-     @apply font-display font-bold tracking-tight;
-   }
- }
- 
- @layer components {
-   /* Hero Button Variants */
-   .btn-hero {
-     @apply bg-accent text-accent-foreground font-semibold px-8 py-4 rounded-xl shadow-gold hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5;
-   }
- 
-   .btn-hero-outline {
-     @apply border-2 border-amber-300 text-amber-400 font-semibold px-8 py-4 rounded-xl backdrop-blur-sm hover:bg-amber-500/20 hover:border-amber-200 transition-all duration-300;
-   }
- 
-   /* Card Variants */
-   .card-feature {
-     @apply bg-card rounded-2xl p-6 shadow-md hover:shadow-lg transition-all duration-300 border border-border/50 hover:border-primary/20;
-   }
- 
-   .card-stat {
-     @apply bg-gradient-to-br from-card to-secondary/30 rounded-xl p-5 shadow-sm border border-border/50;
-   }
- 
-   .card-module {
-     @apply bg-card rounded-2xl overflow-hidden shadow-lg hover:shadow-xl transition-all duration-500 border border-border/50;
-   }
- 
-   /* Risk Level Badges */
-   .badge-risk-low {
-     @apply bg-success/15 text-success border border-success/30 px-3 py-1 rounded-full text-sm font-medium;
-   }
- 
-   .badge-risk-medium {
-     @apply bg-warning/15 text-warning border border-warning/30 px-3 py-1 rounded-full text-sm font-medium;
-   }
- 
-   .badge-risk-high {
-     @apply bg-destructive/15 text-destructive border border-destructive/30 px-3 py-1 rounded-full text-sm font-medium;
-   }
- 
-   /* Dashboard Components */
-   .sidebar-link {
-     @apply flex items-center gap-3 px-4 py-3 rounded-xl text-sidebar-foreground/80 hover:text-sidebar-foreground hover:bg-sidebar-accent transition-all duration-200;
-   }
- 
-   .sidebar-link-active {
-     @apply bg-sidebar-accent text-sidebar-primary border-l-4 border-sidebar-primary;
-   }
- 
-   /* Input Styles */
-   .input-field {
-     @apply w-full px-4 py-3 rounded-xl border border-input bg-background focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all duration-200 outline-none;
-   }
- 
-   /* Gradient Backgrounds */
-   .bg-hero-gradient {
-     background: linear-gradient(135deg, hsl(142 64% 28%) 0%, hsl(145 70% 18%) 100%);
-   }
- 
-   .bg-gold-gradient {
-     background: linear-gradient(135deg, hsl(43 96% 50%) 0%, hsl(38 90% 40%) 100%);
-   }
- 
-   /* Animations */
-   .animate-fade-in {
-     animation: fadeIn 0.6s ease-out forwards;
-   }
- 
-   .animate-slide-up {
-     animation: slideUp 0.6s ease-out forwards;
-   }
- 
-   .animate-float {
-     animation: float 6s ease-in-out infinite;
-   }
- 
-   .animate-pulse-glow {
-     animation: pulseGlow 2s ease-in-out infinite;
-   }
- }
- 
- @keyframes fadeIn {
-   from { opacity: 0; }
-   to { opacity: 1; }
- }
- 
- @keyframes slideUp {
-   from { 
-     opacity: 0; 
-     transform: translateY(20px); 
-   }
-   to { 
-     opacity: 1; 
-     transform: translateY(0); 
-   }
- }
- 
- @keyframes float {
-   0%, 100% { transform: translateY(0px); }
-   50% { transform: translateY(-10px); }
- }
- 
- @keyframes pulseGlow {
-   0%, 100% { box-shadow: 0 0 20px hsla(43 96% 50% / 0.3); }
-   50% { box-shadow: 0 0 40px hsla(43 96% 50% / 0.5); }
- }
+    /* Secondary soft surface (brand green lives in --green-light) */
+    --secondary: 140 40% 96%;
+    --secondary-foreground: 146 63% 20%;
 
-/* Desktop scaling: makes dashboard UI feel closer to mobile readability */
-@media (min-width: 1024px) {
-  .agrocare-dashboard-zoom {
-    transform: scale(0.85);
-    transform-origin: top left;
-    width: 117.65%;
-    /* Reduce empty space at bottom: transform doesn't change layout box height */
-    height: calc(100vh / 0.85);
-    overflow-y: auto;
+    /* Light Green #F0FDF4 + white bg */
+    --background: 0 0% 100%;
+    --foreground: 145 40% 12%;
+
+    --card: 210 20% 98%;
+    --card-foreground: 145 40% 12%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 145 40% 12%;
+
+    --muted: 140 20% 96%;
+    --muted-foreground: 145 10% 40%;
+
+    /* Golden yellow highlight — AI Platform, AI Modules, Watch Demo, etc. */
+    --accent: 38 92% 50%;
+    --accent-foreground: 30 50% 12%;
+
+    --success: 142 76% 36%;
+    --success-foreground: 0 0% 100%;
+
+    /* Warning #F59E0B */
+    --warning: 38 92% 50%;
+    --warning-foreground: 30 50% 12%;
+
+    /* Danger #EF4444 */
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+
+    --info: 199 89% 48%;
+    --info-foreground: 0 0% 100%;
+
+    --risk-low: 142 76% 36%;
+    --risk-medium: 38 92% 50%;
+    --risk-high: 0 84% 60%;
+
+    --border: 140 16% 90%;
+    --input: 140 16% 90%;
+    --ring: 142 76% 36%;
+    --radius: 0.875rem;
+
+    /* Soft light sidebar (SaaS style) with green accents */
+    --sidebar-background: 146 63% 12%;
+    --sidebar-foreground: 140 30% 96%;
+    --sidebar-primary: 142 76% 45%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 146 40% 18%;
+    --sidebar-accent-foreground: 140 30% 96%;
+    --sidebar-border: 146 30% 18%;
+    --sidebar-ring: 142 76% 45%;
+
+    --green: 142 76% 36%;
+    --green-light: 142 71% 45%;
+    --green-dark: 146 63% 20%;
+    --green-muted: 140 60% 92%;
+
+    --gold: 38 92% 50%;
+    --gold-light: 43 96% 65%;
+    --gold-dark: 32 90% 40%;
+
+    --shadow-sm: 0 1px 2px hsl(145 30% 12% / 0.04);
+    --shadow-md: 0 4px 12px hsl(145 30% 12% / 0.06);
+    --shadow-lg: 0 10px 24px hsl(145 30% 12% / 0.08);
+    --shadow-xl: 0 20px 40px hsl(145 30% 12% / 0.1);
+    --shadow-gold: 0 4px 14px hsl(38 92% 50% / 0.25);
+    --shadow-green: 0 4px 14px hsl(142 76% 36% / 0.2);
   }
 
-  /* Inside the scaled dashboard, many pages use `min-h-screen`.
-     That forces additional blank space after scaling. */
-  .agrocare-dashboard-zoom .min-h-screen {
-    min-height: unset !important;
+  .dark {
+    --background: 146 40% 6%;
+    --foreground: 140 20% 96%;
+
+    --card: 146 30% 10%;
+    --card-foreground: 140 20% 96%;
+
+    --popover: 146 30% 10%;
+    --popover-foreground: 140 20% 96%;
+
+    --primary: 142 71% 45%;
+    --primary-foreground: 146 40% 6%;
+
+    --secondary: 142 40% 18%;
+    --secondary-foreground: 140 20% 96%;
+
+    --muted: 146 25% 14%;
+    --muted-foreground: 140 12% 65%;
+
+    --accent: 43 96% 55%;
+    --accent-foreground: 30 50% 12%;
+
+    --destructive: 0 72% 52%;
+    --destructive-foreground: 0 0% 100%;
+
+    --warning: 38 92% 50%;
+    --warning-foreground: 30 50% 12%;
+
+    --border: 146 20% 18%;
+    --input: 146 20% 18%;
+    --ring: 142 71% 45%;
+
+    --sidebar-background: 146 45% 5%;
+    --sidebar-foreground: 140 20% 96%;
+    --sidebar-primary: 142 71% 48%;
+    --sidebar-primary-foreground: 146 40% 6%;
+    --sidebar-accent: 146 30% 12%;
+    --sidebar-accent-foreground: 140 20% 96%;
+    --sidebar-border: 146 25% 12%;
+    --sidebar-ring: 142 71% 48%;
+
+    --green: 142 71% 45%;
+    --green-light: 142 65% 55%;
+    --green-dark: 142 76% 36%;
+    --green-muted: 146 25% 16%;
   }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-size: 16px;
+  }
+
+  h1 {
+    @apply font-display text-[32px] font-bold tracking-tight leading-tight;
+  }
+
+  h2 {
+    @apply font-display text-2xl font-bold tracking-tight;
+  }
+
+  h3 {
+    @apply font-display text-lg font-semibold tracking-tight;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+
+  /* Green-themed scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(142 76% 36%) hsl(140 40% 94%);
+  }
+
+  .dark * {
+    scrollbar-color: hsl(142 71% 45%) hsl(146 30% 14%);
+  }
+
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: hsl(140 40% 94%);
+    border-radius: 9999px;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: hsl(142 76% 36%);
+    border-radius: 9999px;
+    border: 2px solid hsl(140 40% 94%);
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background: hsl(142 71% 45%);
+  }
+
+  .dark *::-webkit-scrollbar-track {
+    background: hsl(146 30% 14%);
+    border-color: hsl(146 30% 14%);
+  }
+
+  .dark *::-webkit-scrollbar-thumb {
+    background: hsl(142 71% 45%);
+    border-color: hsl(146 30% 14%);
+  }
+
+  .dark *::-webkit-scrollbar-thumb:hover {
+    background: hsl(142 76% 55%);
+  }
+
+  /* Sidebar scrollbar — darker track on green sidebar */
+  .agrocare-sidebar-scroll::-webkit-scrollbar-track {
+    background: hsl(146 40% 14%);
+  }
+
+  .agrocare-sidebar-scroll::-webkit-scrollbar-thumb {
+    background: hsl(142 71% 45%);
+    border-color: hsl(146 40% 14%);
+  }
+
+  .agrocare-sidebar-scroll::-webkit-scrollbar-thumb:hover {
+    background: hsl(43 96% 55%);
+  }
+
+  .agrocare-sidebar-scroll {
+    scrollbar-color: hsl(142 71% 45%) hsl(146 40% 14%);
+  }
+}
+
+@layer components {
+  .btn-hero {
+    @apply bg-primary text-primary-foreground font-semibold px-8 py-4 rounded-xl shadow-green hover:shadow-lg transition-all duration-300 hover:-translate-y-0.5 hover:scale-[1.02];
+  }
+
+  .btn-hero-outline {
+    @apply border-2 border-[#F59E0B] text-[#F59E0B] font-semibold px-8 py-4 rounded-xl backdrop-blur-sm hover:bg-[#F59E0B]/15 hover:border-[#FBBF24] transition-all duration-300;
+  }
+
+  .text-brand-yellow {
+    @apply text-[#F59E0B];
+  }
+
+  .card-feature {
+    @apply bg-card rounded-2xl p-6 shadow-md hover:shadow-lg transition-all duration-300 border border-border hover:border-primary/20;
+  }
+
+  .card-stat {
+    @apply bg-card rounded-2xl p-5 shadow-sm border border-border hover:shadow-md transition-all duration-300;
+  }
+
+  .card-module {
+    @apply bg-card rounded-2xl overflow-hidden shadow-md hover:shadow-lg transition-all duration-300 border border-border;
+  }
+
+  .badge-risk-low {
+    @apply bg-success/15 text-success border border-success/30 px-3 py-1 rounded-full text-sm font-medium;
+  }
+
+  .badge-risk-medium {
+    @apply bg-warning/15 text-warning-foreground border border-warning/30 px-3 py-1 rounded-full text-sm font-medium;
+  }
+
+  .badge-risk-high {
+    @apply bg-destructive/15 text-destructive border border-destructive/30 px-3 py-1 rounded-full text-sm font-medium;
+  }
+
+  .sidebar-link {
+    @apply flex items-center gap-3 px-3 py-2.5 rounded-xl text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent transition-all duration-200;
+  }
+
+  .sidebar-link-active {
+    @apply bg-sidebar-accent text-sidebar-primary shadow-sm;
+  }
+
+  .input-field {
+    @apply w-full px-4 py-3 rounded-xl border border-input bg-background focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all duration-200 outline-none;
+  }
+
+  .bg-hero-gradient {
+    background: linear-gradient(135deg, #14532D 0%, #16A34A 55%, #22C55E 100%);
+  }
+
+  .glass-header {
+    @apply bg-card/70 backdrop-blur-xl border-b border-border/60 supports-[backdrop-filter]:bg-card/60;
+  }
+
+  .page-shell {
+    @apply p-4 sm:p-6 lg:p-8 space-y-6 max-w-[1400px] mx-auto w-full;
+  }
+
+  .shimmer {
+    @apply relative overflow-hidden bg-muted;
+  }
+
+  .shimmer::after {
+    content: "";
+    @apply absolute inset-0 -translate-x-full;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      hsl(0 0% 100% / 0.35),
+      transparent
+    );
+    animation: shimmer 1.5s infinite;
+  }
+
+  .animate-fade-in {
+    animation: fadeIn 0.5s ease-out forwards;
+  }
+
+  .animate-slide-up {
+    animation: slideUp 0.5s ease-out forwards;
+  }
+
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes shimmer {
+  100% { transform: translateX(100%); }
 }

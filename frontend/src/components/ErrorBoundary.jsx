@@ -1,4 +1,5 @@
 import { Component } from "react";
+import { Leaf } from "lucide-react";
 
 class ErrorBoundary extends Component {
   constructor(props) {
@@ -19,18 +20,21 @@ class ErrorBoundary extends Component {
       return (
         <div className="min-h-screen flex items-center justify-center bg-background p-4">
           <div className="max-w-md w-full text-center">
-            <h1 className="text-2xl font-bold text-destructive mb-4">Something went wrong</h1>
-            <p className="text-muted-foreground mb-4">
-              {this.state.error?.message || "An unexpected error occurred"}
+            <div className="w-14 h-14 rounded-2xl bg-destructive/10 flex items-center justify-center mx-auto mb-4">
+              <Leaf className="w-7 h-7 text-destructive" />
+            </div>
+            <h1 className="text-2xl font-display font-bold text-foreground mb-2">Something went wrong</h1>
+            <p className="text-muted-foreground mb-6 text-sm">
+              {this.state.error?.message || "An unexpected error occurred. Please try again."}
             </p>
             <button
               onClick={() => {
                 this.setState({ hasError: false, error: null });
                 window.location.reload();
               }}
-              className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+              className="px-5 py-2.5 bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 transition-colors font-medium"
             >
-              Reload Page
+              Retry
             </button>
           </div>
         </div>

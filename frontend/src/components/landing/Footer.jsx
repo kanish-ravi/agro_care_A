@@ -52,7 +52,7 @@
                  <span className="font-display font-bold text-lg leading-tight">
                    AGROCARE
                  </span>
-                 <span className="text-xs font-medium text-accent">AI Platform</span>
+                 <span className="text-xs font-semibold text-[#F59E0B]">AI Platform</span>
                </div>
              </Link>
              <p className="text-primary-foreground/70 mb-6 leading-relaxed max-w-xs">
